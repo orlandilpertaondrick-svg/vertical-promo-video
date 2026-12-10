@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>检测行业短片</title>
+<!--
+  样例：检测行业获客视频（60 秒，竖屏，只放字幕）。对应 逐镜脚本.md。
+  画面不露出品牌：没有 Logo、角标、品牌名、官网（平台会判成硬广，影响流量）。
+  演示样例：数据全部虚构，界面为示意。做自己的片子时，案例里展示的每项能力都要有依据（实测 / Demo 记录 / 产品资料）。
+  结构：暗色世界 S1–S5 痛点 → 亮色面板推上来 S6「交给系统来做」→ S7–S9 三步解决 → S10 接入现有系统 → S11 落版（主张语 + 定制 + 引导）
+  新片子从这里改起：先改「内容」和「时间轴」，再按需要增删镜头；组件用法见 references/components.md
+-->
+<link rel="stylesheet" href="lib/brand.css">
+<link rel="stylesheet" href="lib/engine.css">
+<link rel="stylesheet" href="lib/components.css">
+<style>
+  /* 本片专属的位置（组件只管外观，位置在这里定） */
+  #chatA{top:560px;}
+  #chatB{top:450px;}
+  #cardB{top:800px;}
+  #cardB .gh{padding:18px 32px 12px;}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+
+<!-- ======================================================================
+     暗色世界：S1–S5 痛点
+     ====================================================================== -->
+<section class="world dark" id="dark">
+  <div class="dark-dots"></div><div class="dark-heat" id="heat"></div>
+  <div class="cam" id="camD">
+
+    <!-- S1 客户一句话（锁屏开场）/ S2 一格格填 / S3 抄错一个 -->
+    <div class="scene" id="s12">
+      <div id="lock"></div>
+      <div class="title" id="t12"></div>
+      <div class="small" id="m2">两个样品，就得填两张单</div>
+      <div class="small" id="m3">执行标准，抄成了旧版本</div>
+      <div id="chatA"></div>
+      <div id="wrapA"></div>
+    </div>
+
+    <!-- S4 仪器出的结果，再抄一遍 -->
+    <div class="scene" id="s4">
+      <div class="title" id="t4"></div>
+      <div class="small" id="m4">一个数一个数，对着敲</div>
+      <div class="paper" id="pdf4" style="top:470px">
+        <div class="ph">液相色谱检测报告<i>仪器导出 · PDF</i></div>
+        <div class="ps">样品：青柠气泡果汁 · <span class="en">261204SP01001–004</span></div>
+        <table class="tb"><colgroup><col class="c1"><col class="c2"><col></colgroup>
+          <thead><tr><th>样品</th><th>项目</th><th>结果（g/kg）</th></tr></thead><tbody id="pdf4body"></tbody></table>
+      </div>
+      <div class="grey-card abs" id="rec4" style="left:72px;top:995px;width:936px">
+        <div class="form-head"><span>原始记录 · 结果录入</span><span class="cnt" id="cnt4"></span></div>
+        <div class="tbwrap"><table class="tb"><colgroup><col class="c1"><col class="c2"><col></colgroup>
+          <thead><tr><th>样品</th><th>项目</th><th>结果（g/kg）</th></tr></thead><tbody id="rec4body"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- S5 报告一份份套模板、盖章 → 新消息压进来 -->
+    <div class="scene" id="s5">
+      <div class="title" id="t5"></div>
+      <div class="small hot" id="m5">做完一份，又来一单</div>
+      <div id="pages5" style="position:absolute;inset:0;transform-origin:50% 30%"></div>
+      <div id="notifs"></div>
+    </div>
+  </div>
+  <div class="dark-vig"></div>
+</section>
+
+<!-- ======================================================================
+     亮色世界：S6–S11 解决与落版（整体作为一张面板从底部推上来）
+     ====================================================================== -->
+<section class="world light" id="light">
+  <div class="backdrop"><div class="glow" id="glow"></div><div class="dotsL"></div><div class="vigL"></div></div>
+  <svg class="orbit" id="orbit"></svg>
+
+  <!-- S6 这些活，交给系统来做 -->
+  <div class="scene" id="s6"></div>
+
+  <!-- S7 聊天记录，直接变工单（5 条消息 → 一张加急工单、两个样品） -->
+  <div class="scene" id="s7"><div class="cam" id="cam7">
+    <div class="kicker">01<span>单子进来</span></div>
+    <div class="title" id="t7"></div>
+    <div class="small" id="m7">没说清的地方，自动标出来提醒你</div>
+    <div id="chatB"></div>
+    <div class="glass" id="cardB">
+      <div class="gh">
+        <div><div class="t">检测工单 · 草稿<span class="slot s urgent" data-slot="urg"></span></div><div class="id">WX-20261204-01</div></div>
+        <div class="badge" id="badge7">✓ 工单已生成</div>
+      </div>
+      <div class="wo-top">
+        <div class="cellx"><div class="lb">委托单位</div><div class="slot s" data-slot="client"></div></div>
+        <div class="cellx"><div class="lb">执行标准</div><div class="slot s warn" data-slot="std"></div></div>
+        <div class="cellx"><div class="lb">要求时间</div><div class="slot s" data-slot="due"></div></div>
+      </div>
+      <div class="smp"><div class="sh"><span class="sn">样品 1</span><div class="slot s" data-slot="aName"></div><div class="slot s" data-slot="aQty"></div></div>
+        <div class="its"><div class="slot s" data-slot="aI1"></div><div class="slot s" data-slot="aI2"></div><div class="slot s" data-slot="aI3"></div></div></div>
+      <div class="smp"><div class="sh"><span class="sn">样品 2</span><div class="slot s" data-slot="bName"></div><div class="slot s" data-slot="bQty"></div></div>
+        <div class="its"><div class="slot s" data-slot="bI1"></div><div class="slot s" data-slot="bI2"></div><div class="slot s" data-slot="bI3"></div><div class="slot s" data-slot="bI4"></div></div></div>
+      <div class="flags">
+        <div class="flag" id="flag7a"><b>!</b><span>执行标准没写版本，请与客户确认</span></div>
+        <div class="flag" id="flag7b"><b>!</b><span>「防腐剂」已按饮料常用项预填，请与客户确认</span></div>
+      </div>
+      <div class="shine" id="shine7"></div>
+    </div>
+  </div></div>
+
+  <!-- S8 仪器数据，自动回填 -->
+  <div class="scene" id="s8"><div class="cam" id="cam8">
+    <div class="kicker">02<span>数据进来</span></div>
+    <div class="title" id="t8"></div>
+    <div class="small" id="m8">人只需核对一眼，确认写入</div>
+    <div class="paper lt compact" id="pdf8" style="top:450px">
+      <div class="ph">液相色谱检测报告<i>仪器导出 · PDF · <span class="en">261204SP01001–004</span></i></div>
+      <div class="tbwrap"><table class="tb"><colgroup><col class="c1"><col class="c2"><col></colgroup>
+        <thead><tr><th>样品</th><th>项目</th><th>结果（g/kg）</th></tr></thead><tbody id="pdf8body"></tbody></table><div class="scanline" id="scan8"></div></div>
+    </div>
+    <div class="glass compact" id="rec8" style="top:905px">
+      <div class="gh"><div><div class="t">原始记录 · 自动回填</div><div class="id">YSJL_261204SP01001_v3.0</div></div><div class="badge" id="badge8">✓ 已识别 8 行</div></div>
+      <div class="tbwrap"><table class="tb"><colgroup><col class="c1"><col class="c2"><col></colgroup>
+        <thead><tr><th>样品</th><th>项目</th><th>结果（g/kg）</th></tr></thead><tbody id="rec8body"></tbody></table></div>
+      <div class="act" id="act8"><span id="act8tx">核对无误，写入 LIMS</span><i class="rip" id="rip8"></i></div>
+      <div class="shine" id="shine8"></div>
+    </div>
+  </div></div>
+
+  <!-- S9 一键出报告（ReportCompose 生成来源卡、报告页、印章、徽章） -->
+  <div class="scene" id="s9"><div class="cam" id="cam9">
+    <div class="kicker">03<span>报告出去</span></div>
+    <div class="title" id="t9"></div>
+    <div class="small" id="m9">签名、公章、骑缝章自动加</div>
+  </div></div>
+
+  <!-- S10 接在你现有的系统上（GroupToSystem 生成组框、留痕卡、连线、系统框） -->
+  <div class="scene" id="s10"><div class="cam" id="cam10">
+    <div class="title" id="t10"></div>
+    <div class="small" id="m10">每一步都留痕，可追溯</div>
+  </div></div>
+
+  <!-- S11 落版 -->
+  <div class="scene" id="s11"></div>
+
+  <div class="disclaimer" id="disc">界面为示意</div>
+  <div class="bloom" id="bloom"></div>
+</section>
+</div>
+
+<script src="lib/engine.js"></script>
+<script src="lib/brand.js"></script>
+<script src="lib/components.js"></script>
+<script>
+/* =====================================================================
+   内容（换行业时主要改这里）
+   ===================================================================== */
+// 客户的 5 条微信：有寒暄、有模糊说法（「防腐剂」）、有缺失信息（标准没写版本）、有改口（再加一项）、
+// 一段聊天里两个样品 —— 演示「杂乱输入 → 结构化工单 → 没说清的交给人确认」。
+var CHAT = [
+  '王工早，上次那批橙汁报告收到了，谢谢',
+  '这次两款新品：青柠气泡果汁、白桃乌龙茶饮料，各 2 个批次，每批 2 瓶',
+  '都测菌落、大肠菌群，再加防腐剂，标准按 GB 7101',
+  '哦对，乌龙茶那个再加个咖啡因',
+  '下周三前要，加急'
+];
+var IGNORE_MSG = 0;   // 寒暄，不生成工单
+
+// S2 手工填的委托单。执行标准被抄成了旧版 2015 —— S3 的错误由此而来，S7 的提醒与之呼应
+var FIELDS = [
+  ['委托单位','示例饮品有限公司'],['联系人','张经理'],
+  ['样品名称','青柠气泡果汁'],['样品类别','果蔬汁饮料'],
+  ['样品数量','4 件'],['样品状态','液体'],
+  ['检测类型','委托检验'],['执行标准','GB 7101-2015'],
+  ['检测项目','菌落总数'],['检测项目','大肠菌群'],
+  ['检测项目','苯甲酸及其钠盐'],['检测项目','山梨酸及其钾盐'],
+  ['收样日期','2026-12-04'],['要求日期','2026-12-09']
+];
+var BAD_FIELD = 7;
+
+var NOTIFS = [
+  ['李','李主管','又发来 2 个样品','2'],
+  ['王','王经理','这批也要下周出报告','3'],
+  ['陈','陈工','上周那单报告好了吗？','1']
+];
+
+// S7：气泡里要点亮的关键词 [消息序号, 原文]
+var KW7 = [
+  [1,'青柠气泡果汁'],[1,'白桃乌龙茶饮料'],[1,'2 个批次'],[1,'每批 2 瓶'],
+  [2,'菌落'],[2,'大肠菌群'],[2,'防腐剂'],[2,'GB 7101'],
+  [3,'咖啡因'],[4,'下周三'],[4,'加急']
+];
+// S7：关键词 → 工单槽位。from 是 KW7 的序号；同一个词可以飞向两个样品
+// 系统只指出缺口、不替客户做决定：标准版本留给人确认（槽位标黄）；「防腐剂」按常用项预填并标出来
+var CH7 = [
+  {from:0,slot:'aName',value:'青柠气泡果汁'},{from:1,slot:'bName',value:'白桃乌龙茶饮料'},
+  {from:3,slot:'aQty',value:'× 4'},{from:3,slot:'bQty',value:'× 4'},
+  {from:4,slot:'aI1',value:'菌落总数'},{from:4,slot:'bI1',value:'菌落总数'},
+  {from:5,slot:'aI2',value:'大肠菌群'},{from:5,slot:'bI2',value:'大肠菌群'},
+  {from:6,slot:'aI3',value:'苯甲酸 · 山梨酸',tag:'预填'},{from:6,slot:'bI3',value:'苯甲酸 · 山梨酸',tag:'预填'},
+  {from:8,slot:'bI4',value:'咖啡因'},
+  {from:7,slot:'std',value:'GB 7101 · 版本待定'},{from:9,slot:'due',value:'12-09 前'},{from:10,slot:'urg',value:'加急'}
+];
+
+var RESULTS = [['01','苯甲酸','< 0.005'],['01','山梨酸','0.21'],['02','苯甲酸','< 0.005'],['02','山梨酸','0.19'],
+               ['03','苯甲酸','< 0.005'],['03','山梨酸','0.23'],['04','苯甲酸','< 0.005'],['04','山梨酸','0.20']];
+var VALUES = RESULTS.map(function(r){return r[2];});
+
+/* =====================================================================
+   时间轴（秒）。所有镜头、转场、音效都从这里推出；尽量落在 0.5 秒（120 BPM 一拍）的整数倍上
+   ===================================================================== */
+var T = {s1:0, s2:3, s3:7, s4:10, s5:14, sheet:18.5, s6:19, s7:22, s8:33, s9:41, s10:48.5, s11:54.5, end:60};
+
+// S2 填表节奏：开头一格一格慢慢填，越填越快，最后变成一阵忙乱 —— 传达「繁琐」（每格耗时按 0.86 倍递减）
+function fieldStartTime(i){ var t=3.55, d=0.42; for(var k=0;k<i;k++){ t+=d; d*=0.86; } return t; }
+function fieldDur(i){ return fieldStartTime(i+1)-fieldStartTime(i); }
+var S3_HITS = [7.95, 8.35, 8.75, 9.15];                       // 错误传到「委托单 / 检测 / 原始记录 / 报告」的时刻
+var S4_ROWS = (function(){                                      // 手抄 8 行，越抄越快
+  var r=[], s=T.s4+0.9, d=[0.5,0.42,0.36,0.31,0.27,0.24,0.22,0.2];
+  d.forEach(function(x){ r.push({s:s,d:x}); s+=x; }); return r;
+})();
+var S5_PAGES = (function(){                                     // 3 份报告，一份比一份快
+  var r=[], e=T.s5+0.35, k=[1,0.7,0.5];
+  k.forEach(function(x){ r.push({e:e,k:x}); e+=1.65*x; }); return r;
+})();
+var NOTIF_T = T.s5+3.0;
+// S7：扫描 → 识别完成 → 聊天框缩小上移(SH 倍、上移 SHY) → 工单卡升起 → 14 个信息块依次飞入 → 生成
+var S7 = {SC0:0.5, SCD:1.8, done:2.45, shrink:2.6, card:2.95, client:3.35, chip0:3.5, chipGap:0.13, chipDur:0.55, SH:0.52, SHY:-20};
+S7.GEN = S7.chip0+(CH7.length-1)*S7.chipGap+S7.chipDur+0.15;
+var S8 = {SC0:0.45, SCD:1.1, rec:1.25, chip0:1.9, chipGap:0.1, chipDur:0.55, btn:3.4, press:4.2};
+var S9 = {src:0.3, merge:0.9, page:1.2, rows:1.5, sig:2.45, seal:2.95, fan:3.35, qf:3.75, done:4.15};
+
+/* =====================================================================
+   组装：用组件生成各镜头的内容
+   ===================================================================== */
+var lock   = LockScreen($('lock'), {date:'12月4日 星期五', time:'09:12', sender:'张经理', count:CHAT.length, text:CHAT[1]});
+var chatA  = ChatThread($('chatA'), {avatar:'张', name:'张经理 · 客户', msgs:CHAT, theme:'on-dark'});
+var form   = FormFill($('wrapA'), {title:'委托登记', fields:FIELDS, start:fieldStartTime, counter:'已填', bad:{index:BAD_FIELD, tag:'旧版本'}});
+var chain  = ErrorChain($('s12'), {nodes:['委托单','检测','原始记录','报告'], hits:S3_HITS, start:7.7, chainIn:7.5, voidText:'作废重做', voidAt:9.35});
+var pdf4Rows = tableRows('pdf4body', RESULTS), rec4Rows = tableRows('rec4body', RESULTS, true);
+var copy   = ManualCopy({scene:$('s4'), paperRows:pdf4Rows, recRows:rec4Rows, values:VALUES, schedule:S4_ROWS, counter:{el:$('cnt4'), label:'已录'}});
+var pile   = StampPile($('pages5'), {pile:[[-6,60,1240],[4,92,1262]], pages:S5_PAGES, page:{title:'检 验 报 告', no:'No. BG20261204', signers:['编制','审核','批准']}});
+var notifs = NotifPile($('notifs'), NOTIFS);
+var sheet  = Sheet($('dark'), $('light'), T.sheet, T.s6);
+var orbit  = Orbit($('orbit'));
+var turn   = TurnTitle($('s6'), {line1:[{t:'这些活，'}], line2:[{t:'交给'},{t:'系统',c:'hl'},{t:'来做'}]});
+var chatB  = ChatThread($('chatB'), {avatar:'张', name:'张经理 · 客户', msgs:CHAT, theme:'on-light', keywords:KW7, ignore:IGNORE_MSG, ignoreLabel:'寒暄 · 不生成工单', status:true});
+var fly7   = ChipFlight($('cam7'), $('cardB'), CH7);
+var pdf8Rows = tableRows('pdf8body', RESULTS), rec8Rows = tableRows('rec8body', RESULTS, true);
+var auto   = AutoFill({cam:$('cam8'), paper:$('pdf8'), rec:$('rec8'), paperRows:pdf8Rows, recRows:rec8Rows, values:VALUES, scan:$('scan8'), badge:$('badge8'),
+                       act:{el:$('act8'), tx:$('act8tx'), rip:$('rip8'), text:'核对无误，写入 LIMS', okText:'✓ 已写入 LIMS · 检测员已核对'}, shine:$('shine8'), t:S8});
+var report = ReportCompose($('cam9'), {
+  sources:[{icon:'单', title:'检测工单', id:'WX-20261204-01'}, {icon:'记', title:'原始记录', id:'YSJL_261204SP01001'}],
+  bodyHTML:'<div class="rp-h rb">检 验 报 告</div><div class="rp-no rb">No. BG2026120401</div>'+
+    '<div class="rp-m"><b class="rb">样品名称</b><span class="rb">青柠气泡果汁</span><b class="rb">委托单位</b><span class="rb">示例饮品有限公司</span>'+
+    '<b class="rb">执行标准</b><span class="rb en">GB 7101-2022</span><b class="rb">检验类别</b><span class="rb">委托检验</span></div>'+
+    '<table class="rp-t"><tr class="rb"><th>检测项目</th><th>结果</th><th>单项判定</th></tr>'+
+    '<tr class="rb"><td>菌落总数</td><td class="en">20 CFU/mL</td><td>合格</td></tr><tr class="rb"><td>大肠菌群</td><td class="en">&lt;10 CFU/mL</td><td>合格</td></tr>'+
+    '<tr class="rb"><td>苯甲酸</td><td class="en">&lt;0.005 g/kg</td><td>合格</td></tr><tr class="rb"><td>山梨酸</td><td class="en">0.21 g/kg</td><td>合格</td></tr></table>'+
+    '<div class="rp-c rb">结论：所检项目符合 <span class="en">GB 7101-2022</span> 要求</div>',
+  signers:['编制','审核','批准'], badgeText:'✓ PDF 已生成 · 3 页', t:S9});
+var TRACE  = [{icon:'单', title:'工单',     lineHTML:'<span class="en">12-04 09:12</span> · 聊天记录 → 工单 · 业务员确认'},
+              {icon:'记', title:'原始记录', lineHTML:'<span class="en">12-05 15:40</span> · 仪器数据回填 · 检测员核对'},
+              {icon:'报', title:'报告',     lineHTML:'<span class="en">12-06 10:05</span> · 报告合成 · 审核员签发'}];
+var sysg   = GroupToSystem($('cam10'), {items:TRACE, system:{titleHTML:'你现有的 <span class="en">LIMS</span>', sub:'数据写回 · 不换系统'}});
+$('badge8').textContent='✓ 已识别 '+VALUES.length+' 行';                  // 行数跟着数据走
+var endc   = ClosingCard($('s11'), {line1:[{t:'同样的人，'}], line2:[{t:'多出报告',c:'hl'},{t:'，少返工'}],
+                       subHTML:'流程不一样？<b>按你的来定制</b>', ctaHTML:'说说你的流程，帮你看看怎么接'});   // 不放网址、二维码、联系方式
+var bloom  = Bloom($('bloom'), [{at:T.s6-0.2, y:turn.center.y/19.2}, {at:T.s11, y:endc.center.y/19.2}]);   // y 是画面高度的百分比
+
+/* =====================================================================
+   测量（排版完成后）
+   ===================================================================== */
+var geo = {};
+function measure(){
+  $('dark').style.display=''; $('light').style.display='';     // 两个世界都参与排版，否则 offset 全是 0
+  form.measure();
+  // S3 错误的传播路径：从缩小后（以顶边中点缩放 0.78、顶边到 470）的「执行标准」格子出发
+  var bv=form.fieldBox(BAD_FIELD);
+  chain.setFrom(72+468+(bv.x+bv.w/2-468)*0.78, 470+(bv.y+58)*0.78);
+  [].forEach.call(document.querySelectorAll('.cell'),function(c){c.textContent='< 0.005';});
+  copy.measure();
+  chatB.measure($('cam7'));
+  fly7.slots.client.textContent='示例饮品有限公司 客户档案';
+  fly7.measure();
+  auto.measure();
+  sysg.measure();
+  geo.t10=box($('t10'),$('cam10')); geo.m10=box($('m10'),$('cam10'));
+}
+
+/* =====================================================================
+   各镜头渲染
+   ===================================================================== */
+function renderS12(a){
+  var L=lock.render(a);
+  if(a<3.0){ kinetic($('t12'),[{t:'客户一句话'}],1.45,a,0.06,0.45); $('t12').style.opacity=1-seg(a,2.8,3.0); }
+  if(a>=3.0&&a<6.95){ kinetic($('t12'),[{t:'业务员照着聊天，'},{t:'一格格填',c:'hl'}],3.05,a,0.03,0.4); $('t12').style.opacity=1-seg(a,6.75,6.95); }
+  else if(a>=6.95){ kinetic($('t12'),[{t:'抄错一个，'},{t:'后面全错',c:'err'}],7.0,a,0.035,0.4); $('t12').style.opacity=1; }
+  fadeUp($('m2'),a,3.5); $('m2').style.opacity*=1-seg(a,6.75,6.95);
+  fadeUp($('m3'),a,7.45);
+  // 聊天框：从通知展开而来 → S2 缩小上移给表单让位 → S3 退场
+  var m=eInOut(seg(a,3.0,3.6)), mo=eInOut(seg(a,6.85,7.25));
+  $('chatA').style.transform='translateY('+(lerp(lerp(300,130,L.chatIn),-130,m)-140*mo)+'px) scale('+(lerp(lerp(.94,1,L.chatIn),.56,m))+')';
+  $('chatA').style.opacity=L.chatIn*(1-mo);
+  // 表单：S2 从底部滑入；S3 缩小上移，给错误链让位
+  var wTop=lerp(1920,830,eOut(seg(a,3.05,3.75))), fz=eInOut(seg(a,6.95,7.5));
+  $('wrapA').style.top=wTop+'px';
+  $('wrapA').style.transform='translateY('+lerp(0,-360,fz)+'px) scale('+lerp(1,.78,fz)+')';
+  form.render(a,fz);
+  form.setBad(a,7.35,7.45);
+  chain.render(a);
+}
+
+function renderS4(t){
+  var u=t-T.s4;
+  kinetic($('t4'),[{t:'仪器出的结果，'},{t:'再抄一遍',c:'hl'}],0.05,u,0.03,0.4);
+  fadeUp($('m4'),u,0.7);
+  copy.render(t,u);
+}
+
+function renderS5(t){
+  var v=t-T.s5, nf=eInOut(seg(t,NOTIF_T-0.1,NOTIF_T+0.45));   // 新消息进来，报告退到后景
+  $('pages5').style.transform='translateY('+(190*nf)+'px) scale('+lerp(1,.92,nf)+')';
+  $('pages5').style.filter=nf>0?'brightness('+lerp(1,.62,nf)+')':'none';
+  kinetic($('t5'),[{t:'报告一份份'},{t:'套模板、盖章',c:'hl'}],0.05,v,0.03,0.4);
+  fadeUp($('m5'),t,NOTIF_T);
+  pile.render(t);
+  notifs.render(t,NOTIF_T);
+}
+
+function renderS7(t){
+  var b=t-T.s7;
+  camPush($('cam7'),b,0,11,0.02);
+  kinetic($('t7'),[{t:'聊天记录，'},{t:'直接变工单',c:'hl'}],0.05,b,0.035,0.42);
+  fadeUp($('m7'),b,6.0);
+  chatB.renderStatus(b,{showAt:0.2, doneAt:S7.done, readingText:'读取聊天记录 · '+CHAT.length+' 条', doneText:'✓ 已识别 2 个样品'});
+  chatB.renderScan(b,S7.SC0,S7.SCD);
+  var shk=eInOut(seg(b,S7.shrink,S7.shrink+0.6));                     // 聊天框缩小上移，给工单腾位置
+  $('chatB').style.transform='translateY('+(S7.SHY*shk)+'px) scale('+lerp(1,S7.SH,shk)+')';
+  var cp=seg(b,S7.card,S7.card+0.55);                                  // 工单卡升起
+  $('cardB').style.opacity=eOut(cp); $('cardB').style.transform='translateY('+lerp(120,0,eBack(cp))+'px)';
+  var cl=fly7.slots.client;                                            // 委托单位从客户档案带出
+  if(b>=S7.client){cl.classList.add('filled');cl.innerHTML='示例饮品有限公司<span class="from">客户档案</span>';}
+  else{cl.classList.remove('filled');cl.innerHTML='';}
+  ring(cl,seg(b,S7.client,S7.client+0.4),'59,102,231');
+  fly7.render(b,function(i){return chatB.kwPos(CH7[i].from,S7.SH,S7.SHY);},S7.chip0,S7.chipGap,S7.chipDur,110);
+  generateFx($('cardB'),$('badge7'),$('shine7'),b,S7.GEN);
+  renderFlags([$('flag7a'),$('flag7b')],b,S7.GEN+0.55,0.3);
+}
+
+function renderS8(t){
+  var x=t-T.s8;
+  camPush($('cam8'),x,0,8,0.02);
+  kinetic($('t8'),[{t:'仪器数据，'},{t:'自动回填',c:'hl'}],0.05,x,0.035,0.42);
+  fadeUp($('m8'),x,4.6);
+  auto.render(x);
+}
+
+function renderS9(t){
+  var y=t-T.s9;
+  camPush($('cam9'),y,0,8.5,0.02);
+  kinetic($('t9'),[{t:'一键'},{t:'出报告',c:'hl'}],0.05,y,0.05,0.42);
+  fadeUp($('m9'),y,S9.done-0.15);
+  report.render(y);
+}
+
+function renderS10(t){
+  var z=t-T.s10, cv=eInOut(seg(t,T.s11-0.55,T.s11-0.05)), m=eOut(seg(z,1.6,2.0));
+  kinetic($('t10'),[{t:'接在你'},{t:'现有的系统',c:'hl'},{t:'上'}],0.05,z,0.04,0.42);
+  sysg.render(z,cv);
+  // 落版前：所有块向落版主张语的中心收拢、缩小、失焦
+  gatherTo([{el:$('t10'),g:geo.t10,base:'none',o:1},{el:$('m10'),g:geo.m10,base:'translateY('+lerp(16,0,m)+'px)',o:m}].concat(sysg.gatherItems()),
+           cv, seg(t,T.s11-0.3,T.s11-0.05), endc.center);
+}
+
+/* =====================================================================
+   主渲染
+   ===================================================================== */
+function render(t){
+  var w=sheet.render(t);
+  if(w.darkOn){
+    camPush($('camD'),t,0,T.sheet,0.04);
+    $('heat').style.opacity=0.2+0.8*seg(t,3,17.5);                    // 越忙越红
+    if(vSwap($('s12'),t,null,T.s4)) renderS12(t);
+    if(vSwap($('s4'),t,T.s4,T.s5)) renderS4(t);
+    if(vSwap($('s5'),t,T.s5,null)) renderS5(t);
+  }
+  if(!w.lightOn) return;
+  backdropGlow($('glow'),t);
+  // 轨道线：S6 从转折大字的中心展开 → 铺满全屏做背景 → S10 末收进落版主张语的中心 → S11 再展开
+  var ocy, osc, c6=turn.center.y, c11=endc.center.y;
+  if(t<T.s6+2.3){ ocy=c6; osc=lerp(.2,.85,eOut(seg(t,T.s6-0.3,T.s6+1.0))); }
+  else if(t<T.s7){ var q=eInOut(seg(t,T.s6+2.3,T.s7)); ocy=lerp(c6,1000,q); osc=lerp(.85,1,q); }
+  else if(t<T.s11-0.55){ ocy=1000; osc=1; }
+  else if(t<T.s11){ var q2=eInOut(seg(t,T.s11-0.55,T.s11-0.05)); ocy=lerp(1000,c11,q2); osc=lerp(1,.2,q2); }
+  else { ocy=c11; osc=lerp(.2,.88,eOut(seg(t,T.s11,T.s11+1.3))); }
+  orbit.render(t,ocy,osc);
+  bloom.render(t);
+  show($('s6'),t>=T.sheet&&t<T.s7); if(t<T.s7) turn.render(t-T.s6);
+  if(hSwap($('s7'),t,T.s7,T.s8)) renderS7(t);
+  if(hSwap($('s8'),t,T.s8,T.s9)) renderS8(t);
+  if(hSwap($('s9'),t,T.s9,T.s10)) renderS9(t);
+  if(zoomIn($('s10'),t,T.s10,T.s11)) renderS10(t);
+  show($('s11'),t>=T.s11-0.05); if(t>=T.s11-0.05) endc.render(t-T.s11);
+  $('disc').style.opacity=seg(t,T.s7,T.s7+0.4)*(1-seg(t,T.s11-0.5,T.s11-0.1));
+}
+
+/* =====================================================================
+   音效表 [秒, 音效名, 音量]：全部从时间轴常数和测量结果推出，改节奏音效会跟着走
+   ===================================================================== */
+function cues(){
+  var c=[], i;
+  c.push([0.05,'ding',0.45],[1.0,'pop',0.4],[1.05,'whoosh',0.3]);                              // 锁屏来消息；点开通知
+  c.push([3.0,'whoosh',0.45]);
+  for(i=0;i<FIELDS.length;i++) c.push([fieldStartTime(i)+fieldDur(i)*0.3,'key',0.45+0.3*i/FIELDS.length]);   // 鼠标每次点下
+  c.push([6.9,'whoosh',0.3],[7.35,'impact',0.4]);
+  S3_HITS.forEach(function(h){c.push([h,'wood',0.75]);});
+  c.push([9.35,'stamp',0.7]);
+  c.push([T.s4-0.35,'whoosh',0.4]);
+  S4_ROWS.forEach(function(r){c.push([r.s+r.d*0.35,'key',0.6],[r.s+r.d*0.55,'type',0.3],[r.s+r.d*0.7,'type',0.3]);});
+  c.push([T.s5-0.35,'whoosh',0.4]);
+  S5_PAGES.forEach(function(p){
+    c.push([p.e,'whoosh',0.22]);
+    for(var j=0;j<3;j++) c.push([p.e+(0.3+j*0.25)*p.k,'type',0.35]);
+    c.push([p.e+1.05*p.k,'stamp',0.6]);
+  });
+  NOTIFS.forEach(function(n,j){c.push([NOTIF_T+j*0.2,'wood',0.7]);});
+  c.push([T.sheet,'whoosh',0.6],[T.s6-0.25,'impact',0.55],[T.s6+0.6,'pop',0.35],[T.s6+2.2,'whoosh',0.3]);
+  var b=T.s7;
+  c.push([b+S7.SC0,'riser',0.18]);
+  KW7.forEach(function(k,j){c.push([b+chatB.kwTime(j,S7.SC0,S7.SCD),'pluck'+(j%6),0.26]);});      // 扫描线经过哪个词，哪个词响
+  c.push([b+chatB.ignoreTime(S7.SC0,S7.SCD),'wood',0.4]);                                          // 寒暄被置灰
+  c.push([b+S7.done,'ding',0.22],[b+S7.shrink,'whoosh',0.28],[b+S7.card,'whoosh',0.3],[b+S7.client,'pop',0.35]);
+  fly7.landTimes(S7.chip0,S7.chipGap,S7.chipDur).forEach(function(lt){c.push([b+lt,'pop',0.3]);});
+  c.push([b+S7.GEN,'success',0.5],[b+S7.GEN+0.55,'pop',0.35],[b+S7.GEN+0.85,'pop',0.35]);
+  var x=T.s8, at=auto.cueTimes();
+  c.push([x-0.35,'whoosh',0.4],[x+S8.SC0,'riser',0.15]);
+  at.scan.forEach(function(s,j){c.push([x+s,'pluck'+(j%6),0.22]);});
+  c.push([x+S8.rec,'whoosh',0.28]);
+  at.land.forEach(function(s){c.push([x+s,'pop',0.32]);});
+  c.push([x+S8.btn,'pop',0.3],[x+S8.press,'key',0.7],[x+S8.press+0.1,'success',0.5]);
+  var y=T.s9;
+  c.push([y-0.35,'whoosh',0.4],[y+S9.src,'pop',0.3],[y+S9.src+0.12,'pop',0.3],[y+S9.merge,'suck',0.35],[y+S9.page,'pop',0.35]);
+  report.blocks.forEach(function(el,j){if(j%3===0) c.push([y+S9.rows+j*0.05,'type',0.25]);});
+  c.push([y+S9.sig,'type',0.3],[y+S9.sig+0.15,'type',0.3],[y+S9.sig+0.3,'type',0.3]);
+  c.push([y+S9.seal,'stamp',0.6],[y+S9.fan,'whoosh',0.25],[y+S9.qf,'stamp',0.6],[y+S9.done,'success',0.5]);
+  var z=T.s10;
+  c.push([z-0.35,'whoosh',0.35]);
+  for(i=0;i<TRACE.length;i++) c.push([z+0.2+i*0.2,'pop',0.3],[z+2.1+i*0.15,'pluck'+(i+2),0.28]);   // 卡片入场、「已留痕」弹出
+  c.push([z+0.9,'pop',0.35],[z+1.0,'riser',0.12],[z+1.35,'ding',0.18],[z+2.0+0.9,'pop',0.25]);
+  c.push([T.s11-0.55,'suck',0.55],[T.s11,'impact',0.6],[T.s11+0.45,'stamp',0.45],[T.s11+1.6,'pop',0.45]);
+  return c;
+}
+
+/* =====================================================================
+   挂载：片长、镜头表（质检用）、配乐段落（整片一首曲子，靠段落强弱变化）
+   ===================================================================== */
+Film.mount({
+  duration: T.end,
+  scenes: [
+    {id:'S1', name:'锁屏来消息', start:T.s1, end:T.s2}, {id:'S2', name:'一格格填', start:T.s2, end:T.s3},
+    {id:'S3', name:'抄错一个', start:T.s3, end:T.s4},  {id:'S4', name:'再抄一遍', start:T.s4, end:T.s5},
+    {id:'S5', name:'一份份盖章', start:T.s5, end:T.sheet}, {id:'S6', name:'交给系统', start:T.sheet, end:T.s7},
+    {id:'S7', name:'聊天变工单', start:T.s7, end:T.s8}, {id:'S8', name:'仪器数据回填', start:T.s8, end:T.s9},
+    {id:'S9', name:'一键出报告', start:T.s9, end:T.s10}, {id:'S10', name:'接入现有系统', start:T.s10, end:T.s11},
+    {id:'S11', name:'落版', start:T.s11, end:T.end}
+  ],
+  measure: measure,
+  render: render,
+  cues: cues,
+  // 前奏=锁屏，推进+律动=痛点段，揭晓前半拍静音，全编制=解决段，喘息=接入系统，收尾=落版
+  music: {intro:[0,T.s2], build:[T.s2,T.s4], verse:[T.s4,T.sheet-0.25], drop:[T.sheet+0.25,T.s10], 'break':[T.s10,T.s11], end:[T.s11,T.end], total:T.end, gain:0.5}
+});
+</script>
+</body>
+</html>

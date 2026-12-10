@@ -1,0 +1,69 @@
+/* =====================================================================
+   品牌样式：配色、字体、两个世界、转折与落版（配色换成自己产品的主色即可）
+   字体本地加载，渲染不依赖网络
+   ===================================================================== */
+@font-face{font-family:"WX Noto Sans SC";src:url("../fonts/NotoSansSC-VF.ttf") format("truetype");font-weight:100 900;}
+@font-face{font-family:"WX Inter";src:url("../fonts/Inter-VF.ttf") format("truetype");font-weight:100 900;}
+:root{
+  --ink:#15151B; --ink-2:#3A3A44; --muted:#8A8A93; --black:#111114;
+  --blue:#3B66E7; --blue-2:#5B6CF0; --violet:#8B5CF6;
+  --blue-soft:#E4EAFC; --mark:rgba(59,102,231,.22);
+  --amber:#E0A23A; --amber-soft:#FFF4D6; --warn:#F2A65A; --red:#E5484D; --red-2:#FF7A7E;
+  --dark-bg:#0D0E13; --dark-card:#1B1C23; --dark-ink:#F2F2F4; --dark-ink-2:#8A8A93;
+  --seal:#D33A2C;
+  --zh:"WX Noto Sans SC","Noto Sans CJK SC",sans-serif;
+  --en:"WX Inter","WX Noto Sans SC",sans-serif;
+}
+
+/* 右上角品牌角标：小、从头到尾都在（暗色段用 .dark） */
+.wm{position:absolute;top:120px;right:40px;display:flex;align-items:center;gap:12px;padding:7px 22px 7px 7px;border-radius:999px;
+  background:rgba(255,255,255,.62);border:1.5px solid rgba(255,255,255,.85);box-shadow:0 6px 18px rgba(30,40,90,.12);z-index:50;}
+.wm > span{font-weight:700;font-size:30px;color:var(--ink);letter-spacing:.5px;line-height:1;}
+.wm.dark{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14);box-shadow:none;}
+.wm.dark > span{color:var(--dark-ink);}
+
+/* ---------- 暗色世界（痛点）：点阵 + 随忙乱升温的红色氛围 + 暗角 ---------- */
+.dark-dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1.3px,transparent 1.5px);background-size:26px 26px;
+  -webkit-mask-image:radial-gradient(110% 70% at 50% 45%,rgba(0,0,0,.9),transparent 80%);}
+.dark-heat{position:absolute;inset:0;background:radial-gradient(1000px 900px at 85% 8%,rgba(229,72,77,.24),transparent 70%),
+  radial-gradient(900px 800px at 10% 95%,rgba(229,72,77,.15),transparent 70%);}
+.dark-vig{position:absolute;inset:0;background:radial-gradient(120% 85% at 50% 45%,transparent 50%,rgba(0,0,0,.55) 100%);pointer-events:none;}
+.world.dark .title{font-size:72px;color:var(--dark-ink);}
+.world.dark .title .hl{color:var(--warn);}
+.world.dark .title .err{color:var(--red-2);}
+.world.dark .small{color:var(--dark-ink-2);}
+.world.dark .small.hot{color:var(--warn);font-weight:700;}
+
+/* ---------- 亮色世界（解决）：浅灰底 + 流动光晕 + 点阵 + 暗角 + 品牌轨道线 ---------- */
+.world.light{transform:translateY(1920px);overflow:hidden;box-shadow:0 -40px 100px rgba(0,0,0,.55);}
+.backdrop{position:absolute;inset:0;background:linear-gradient(180deg,#E6E7EC 0%,#DADBE0 55%,#D2D4DA 100%);}
+.backdrop .glow{position:absolute;inset:0;}
+.backdrop .dotsL{position:absolute;inset:0;background-image:radial-gradient(rgba(20,22,40,.16) 1.3px,transparent 1.5px);background-size:26px 26px;
+  -webkit-mask-image:radial-gradient(120% 75% at 50% 40%,rgba(0,0,0,.85),rgba(0,0,0,.15) 75%);}
+.backdrop .vigL{position:absolute;inset:0;background:radial-gradient(130% 90% at 50% 45%,transparent 55%,rgba(18,20,36,.13) 100%);}
+.orbit{position:absolute;inset:0;}
+.bloom{position:absolute;inset:0;mix-blend-mode:screen;opacity:0;pointer-events:none;}
+.world.light .title{font-size:80px;color:var(--ink);}
+.world.light .title .hl{color:var(--blue);}
+.world.light .small{color:var(--muted);}
+.disclaimer{position:absolute;left:0;right:0;top:1560px;text-align:center;font-size:28px;color:var(--muted);letter-spacing:.1em;opacity:0;}
+
+/* 扫光：卡片生成、按钮、落版都用 */
+.shine{position:absolute;top:0;bottom:0;width:260px;left:-300px;pointer-events:none;transform:skewX(-18deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));z-index:5;}
+
+/* ---------- 转折：Logo 登场 → 飞到右上角变成角标 ---------- */
+.handoff-logo{position:absolute;left:430px;top:550px;width:220px;height:220px;filter:drop-shadow(0 24px 40px rgba(20,24,60,.3));}
+.big{position:absolute;left:0;right:0;text-align:center;font-size:92px;font-weight:900;color:var(--ink);letter-spacing:-.01em;white-space:nowrap;}
+.big .hl{color:var(--blue);}
+.handoff-l1{top:840px;} .handoff-l2{top:960px;}
+
+/* ---------- 落版 ---------- */
+.end-logo{position:absolute;left:420px;top:440px;width:240px;height:240px;filter:drop-shadow(0 24px 40px rgba(20,24,60,.3));}
+.end-name{position:absolute;left:0;right:0;top:730px;text-align:center;font-size:150px;font-weight:900;letter-spacing:-.01em;line-height:1.2;
+  background:linear-gradient(105deg,var(--ink) 42%,#9DB1FF 50%,var(--ink) 58%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;}
+.end-slogan{position:absolute;left:0;right:0;top:950px;text-align:center;font-size:56px;font-weight:800;color:var(--ink);}
+.end-cta{position:absolute;left:50%;top:1110px;overflow:hidden;display:flex;align-items:center;gap:18px;padding:24px 50px;border-radius:999px;
+  background:linear-gradient(90deg,var(--blue),var(--blue-2));color:#fff;font-size:42px;font-weight:700;white-space:nowrap;box-shadow:0 16px 40px rgba(40,60,160,.3);}
+.end-cta .en{font-weight:600;opacity:.92;}
+.end-sub{position:absolute;left:0;right:0;top:1262px;text-align:center;font-size:40px;color:var(--ink-2);font-weight:700;}
+.end-sub b{color:var(--blue);font-weight:800;}
