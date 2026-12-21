@@ -1,11 +1,13 @@
 """新建一个宣传片项目：把起步工程（引擎、品牌、组件、字体、音效、工具）和一部样例片复制到目标文件夹。
 
 用法：
-  python3 -I ~/.claude/skills/vertical-promo-video/scripts/new_project.py <目标文件夹> [--from=jiance]
+  python3 -I ~/.claude/skills/vertical-promo-video/scripts/new_project.py <目标文件夹> [--from=jiance | --from=town]
 
 生成：
   <目标>/film.html          从样例复制，作为起点（改法见 references/components.md「换行业替换清单」）
   <目标>/逐镜脚本.md         脚本填空模板（先写脚本、对齐后再动画面）
+  <目标>/逐镜脚本_样例.md     样例片的脚本，对照着写
+  <目标>/img/ 等             样例自带的素材和专用工具（town：8 张底图、tools/mix_ai_music.py）
   <目标>/lib/ fonts/ audio/ tools/    固定部分，一般不改
   <目标>/out/               成片、封面、质检图都输出到这里
 项目自带一份工具，模版以后升级不会影响已经做完的片子。
@@ -49,6 +51,11 @@ def main():
             shutil.copytree(os.path.join(SKILL, 'starter', d), os.path.join(dst, d))
         shutil.copy2(os.path.join(ex, 'film.html'), os.path.join(dst, 'film.html'))
         shutil.copy2(os.path.join(SKILL, 'templates', 'script-template.md'), os.path.join(dst, '逐镜脚本.md'))
+        if os.path.isfile(os.path.join(ex, '逐镜脚本.md')):
+            shutil.copy2(os.path.join(ex, '逐镜脚本.md'), os.path.join(dst, '逐镜脚本_样例.md'))
+        for d in sorted(os.listdir(ex)):      # 样例自带的素材和专用工具（例：town 的 img/、tools/）
+            if os.path.isdir(os.path.join(ex, d)):
+                shutil.copytree(os.path.join(ex, d), os.path.join(dst, d), dirs_exist_ok=True)
         os.makedirs(os.path.join(dst, 'out'))
     except BaseException:
         if existed:
@@ -60,8 +67,9 @@ def main():
         raise
     print(f'已创建 {dst}（起点：examples/{src}）')
     print('下一步：')
-    print(f'  1. 写 {os.path.join(dst, "逐镜脚本.md")}，和用户对齐')
-    print('  2. 改 film.html（照 references/components.md 的「换行业替换清单」逐项替换）；')
+    print(f'  1. 写 {os.path.join(dst, "逐镜脚本.md")}，和需求方对齐')
+    guide = 'references/style-town.md，先改开头的 CONTENT' if src == 'town' else 'references/components.md 的「换行业替换清单」逐项替换'
+    print(f'  2. 改 film.html（照 {guide}）；')
     print('     浏览器打开它可拖动预览，地址后加 #12.5 定位到第 12.5 秒')
     print(f'  3. cd "{dst}" && python3 -I tools/check.py      质检')
     print(f'  4. cd "{dst}" && python3 -I tools/render.py     导出 out/成片.mp4 + out/成片_封面.png')

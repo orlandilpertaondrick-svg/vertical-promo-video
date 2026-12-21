@@ -333,14 +333,16 @@ function docPageHTML(p, sealText){
 }
 function StampPile(container, o){
   var C=o.center||{x:260,y:560}, total=o.pile.length+o.pages.length, els=[];
-  for(var i=0;i<total;i++){var d=document.createElement('div');d.className='page';d.innerHTML=docPageHTML(o.page,o.sealText);container.appendChild(d);els.push(d);}
+  for(var i=0;i<total;i++){var d=document.createElement('div');d.className='page';d.innerHTML=docPageHTML(o.page,o.sealText);
+    if(o.seal===false) d.querySelector('.seal').remove();             // seal:false：不盖章（日报、清单这类文件）
+    container.appendChild(d);els.push(d);}
   return {render:function(t){
     els.forEach(function(pg,i){
       var sigs=pg.querySelectorAll('.sig path'), seal=pg.querySelector('.seal');
       if(i<o.pile.length){
         var P=o.pile[i]; pg.style.transform='translate('+P[1]+'px,'+P[2]+'px) scale(.42) rotate('+P[0]+'deg)';
         [].forEach.call(sigs,function(s){_drawPath(s,1);});
-        seal.style.opacity=.88; seal.style.transform='none'; return;
+        if(seal){ seal.style.opacity=.88; seal.style.transform='none'; } return;
       }
       var S=o.pages[i-o.pile.length], lt=(t-S.e)/S.k;                       // 局部时间按速度系数拉伸
       var enter=eOut(seg(lt,0,0.3)), exit=eInOut(seg(lt,1.35,1.65)), rot=-5+i*4;
@@ -349,7 +351,7 @@ function StampPile(container, o){
       pg.style.transform='translate('+x+'px,'+y+'px) scale('+sc+') rotate('+(rot*exit)+'deg)';
       [].forEach.call(sigs,function(s,j){_drawPath(s,eInOut(seg(lt,0.3+j*0.25,0.3+j*0.25+0.22)));});
       var sp=seg(lt,1.05,1.25);
-      seal.style.opacity=sp>0?.88:0; seal.style.transform='scale('+lerp(1.7,1,eOut(sp))+')';
+      if(seal){ seal.style.opacity=sp>0?.88:0; seal.style.transform='scale('+lerp(1.7,1,eOut(sp))+')'; }
     });
   }};
 }
@@ -433,7 +435,8 @@ function ReportCompose(cam, o){
   var rep=_el('<div class="rep">'+o.bodyHTML+'<div class="rp-s">'+o.signers.map(function(n,i){return '<div>'+n+'<svg class="sig" viewBox="0 0 140 46"><path d="'+SIGS[i%3]+'"/></svg></div>';}).join('')+'</div>'+
     sealSVG(o.sealText)+'<div class="shine"></div></div>');
   var qf=_el(sealSVG(o.sealText,null,'qf')), badge=_el('<div class="badge rep-badge">'+(o.badgeText||'✓ 已生成')+'</div>');
-  [rb2,rb1,rep,qf,badge].forEach(function(e){cam.appendChild(e);});
+  if(o.seal===false){ rep.querySelector('.seal').remove(); qf=null; }   // seal:false：不盖公章、不加骑缝章
+  [rb2,rb1,rep,qf,badge].forEach(function(e){if(e) cam.appendChild(e);});
   var rbs=[].slice.call(rep.querySelectorAll('.rb')), sigs=[].slice.call(rep.querySelectorAll('.sig path')),
       seal=rep.querySelector('.seal'), shine=rep.querySelector('.shine'), M=o.merge||{x:540,y:760}, T=o.t;
   return {
@@ -449,13 +452,13 @@ function ReportCompose(cam, o){
       rep.style.opacity=eOut(pg); rep.style.transform='scale('+lerp(.9,1,eBack(pg))+')';
       rbs.forEach(function(el,i){el.style.opacity=eOut(seg(y,T.rows+i*0.05,T.rows+i*0.05+0.3));});
       sigs.forEach(function(p){_drawPath(p,eInOut(seg(y,T.sig,T.sig+0.45)));});
-      var sl=seg(y,T.seal,T.seal+0.22);
-      seal.style.opacity=sl>0?.88:0; seal.style.transform='scale('+lerp(1.7,1,eOut(sl))+')';
+      if(seal){ var sl=seg(y,T.seal,T.seal+0.22);
+        seal.style.opacity=sl>0?.88:0; seal.style.transform='scale('+lerp(1.7,1,eOut(sl))+')'; }
       var fn=eOut(seg(y,T.fan,T.fan+0.35));
       rb1.style.opacity=fn; rb1.style.transform='translate('+(18*fn)+'px,'+(14*fn)+'px) rotate('+(1.6*fn)+'deg)';
       rb2.style.opacity=fn; rb2.style.transform='translate('+(36*fn)+'px,'+(28*fn)+'px) rotate('+(3.2*fn)+'deg)';
-      var q=seg(y,T.qf,T.qf+0.22);
-      qf.style.opacity=q>0?.88:0; qf.style.transform='scale('+lerp(1.7,1,eOut(q))+')';
+      if(qf){ var q=seg(y,T.qf,T.qf+0.22);
+        qf.style.opacity=q>0?.88:0; qf.style.transform='scale('+lerp(1.7,1,eOut(q))+')'; }
       var bd=seg(y,T.done,T.done+0.4);
       badge.style.opacity=bd>0?1:0; badge.style.transform='scale('+lerp(.4,1,eBack(bd))+')';
       shine.style.left=lerp(-300,800,eInOut(seg(y,T.done,T.done+0.7)))+'px';
@@ -526,6 +529,150 @@ function GroupToSystem(cam, o){
       cards.forEach(function(c,i){items.push({el:c,g:g.cards[i],base:c._base,o:c._o});});
       items.push({el:bus,g:g.bus,base:'none',o:1},{el:rail,g:g.rail,base:'none',o:1},{el:sys,g:g.sys,base:sys._base,o:sys._o});
       return items;
+    }
+  };
+}
+
+/* =====================================================================
+   MergeTable：多份导出表 → 一张汇总表
+   每份表飞进汇总表的一行；表头叫法不同的同名指标对齐（map 提示）；有问题的表那一行标黄，并出一条提醒交给人确认。
+   opts: {files:[{tag:'系统A', cls:'dy'|'tb', src:'收银导出', name:'城南店', colsHTML:'<em>实收金额</em> · 客流',
+                  row:['城南店','系统A','48,260','3,912','4.62'], warn:'这份是 12-06 的，请重新导出'}],
+          columns:['门店','来源','营业额','客流','评分'], widths:[270,110,190,130,120], right:2（从第几列起右对齐）,
+          title, sub, badgeText, moreFiles:'…另 24 份同时丢进来', moreRows:'…另 24 家已汇总', note:'只读官方导出表',
+          map:{text:'支付金额 → 成交额', col:2, at:1（第几份表落下时出现）}, top:{files:440, table:800},
+          settle:180（全部落位后汇总表上移多少 px，填上导出表飞走后的空白；0 不动）, card:{w:288,h:124}（导出表卡片尺寸）,
+          t:{in:0.5, inGap:0.12, table:1.6, fly:2.2, flyGap:0.45, flyDur:0.5}}
+   对齐提示出现时，对应列的表头加 class「hit」约 1.2 秒（换风格时可以让它整格亮起）
+   .measure() .render(b)（b 为本镜头局部时间） .landTimes() .doneAt .cards .card
+   ===================================================================== */
+function MergeTable(cam, o){
+  var n=o.files.length;
+  if(n<2||n>6) throw new Error('MergeTable：导出表 2–6 份（现在 '+n+' 份），多了一屏放不下');
+  var T={in:0.5,inGap:0.12,table:1.6,fly:2.2,flyGap:0.45,flyDur:0.5}, k;
+  for(k in (o.t||{})) T[k]=o.t[k];
+  var top={files:440,table:800}; for(k in (o.top||{})) top[k]=o.top[k];
+  var CW=(o.card&&o.card.w)||288, CH=(o.card&&o.card.h)||124, GX=36, GY=26, R=o.right==null?2:o.right;
+  var cards=o.files.map(function(f,i){
+    var d=_el('<div class="xf" style="left:'+(72+(i%3)*(CW+GX))+'px;top:'+(top.files+Math.floor(i/3)*(CH+GY))+'px;width:'+CW+'px;height:'+CH+'px">'+
+      '<div class="xf-h"><span class="xt '+(f.cls||'')+'">'+f.tag+'</span><b>'+f.src+'</b></div>'+
+      '<div class="xf-n">'+f.name+'</div><div class="xf-c">'+(f.colsHTML||'')+'</div></div>');
+    cam.appendChild(d); return d;
+  });
+  var moreF=o.moreFiles?_el('<div class="xf-more" style="top:'+(top.files+Math.ceil(n/3)*(CH+GY)-6)+'px">'+o.moreFiles+'</div>'):null;
+  if(moreF) cam.appendChild(moreF);
+  var cols=o.widths?'<colgroup>'+o.widths.map(function(w){return '<col style="width:'+w+'px">';}).join('')+'</colgroup>':'';
+  var head='<tr>'+o.columns.map(function(c,j){return '<th'+(j>=R?' class="r"':'')+'>'+c+'</th>';}).join('')+'</tr>';
+  var body=o.files.map(function(f){
+    return '<tr class="mt-r">'+f.row.map(function(v,j){
+      return j===1?'<td><span class="xt '+(f.cls||'')+'">'+v+'</span></td>':'<td'+(j>=R?' class="r"':'')+'>'+v+'</td>';
+    }).join('')+'</tr>';
+  }).join('');
+  var warns=o.files.map(function(f,i){return f.warn?i:-1;}).filter(function(i){return i>=0;});
+  var card=_el('<div class="glass mt" style="top:'+top.table+'px">'+
+    '<div class="gh"><div><div class="t">'+o.title+'</div><div class="id">'+(o.sub||'')+'</div></div><div class="badge">'+(o.badgeText||'✓ 已汇总')+'</div></div>'+
+    '<div class="tbwrap"><table class="tb">'+cols+'<thead>'+head+'</thead><tbody>'+body+'</tbody></table>'+
+    (o.moreRows?'<div class="mt-more">'+o.moreRows+'</div>':'')+'</div>'+
+    (o.note?'<div class="mt-note">'+o.note+'</div>':'')+
+    (warns.length?'<div class="flags">'+warns.map(function(i){return '<div class="flag"><b>!</b><span>'+o.files[i].row[0]+'：'+o.files[i].warn+'</span></div>';}).join('')+'</div>':'')+
+    (o.map?'<div class="mt-map">'+o.map.text+'</div>':'')+
+    '<div class="shine"></div></div>');
+  cam.appendChild(card);
+  var rows=[].slice.call(card.querySelectorAll('tbody tr')), badge=card.querySelector('.badge'), shine=card.querySelector('.shine'),
+      flags=[].slice.call(card.querySelectorAll('.flag')), mapEl=card.querySelector('.mt-map'), moreR=card.querySelector('.mt-more'),
+      ths=[].slice.call(card.querySelectorAll('th'));
+  function flyAt(i){return T.fly+i*T.flyGap;}
+  function landAt(i){return flyAt(i)+T.flyDur;}
+  var doneAt=landAt(n-1)+0.45, g={};
+  return {
+    cards:cards, card:card, doneAt:doneAt,
+    landTimes:function(){return o.files.map(function(f,i){return landAt(i);});},
+    measure:function(){
+      g.cards=cards.map(function(c){return box(c,cam);});
+      g.rows=rows.map(function(r){return box(r,cam);});
+      if(mapEl){ var th=box(card.querySelectorAll('th')[o.map.col],card);
+        mapEl.style.left=(th.x+th.w-mapEl.offsetWidth)+'px'; mapEl.style.top=(th.y-mapEl.offsetHeight-6)+'px'; }
+    },
+    render:function(b){
+      cards.forEach(function(c,i){
+        var a=eOut(seg(b,T.in+i*T.inGap,T.in+i*T.inGap+0.4)), p=seg(b,flyAt(i),landAt(i)), q=eInOut(p);
+        var dx=(g.rows[i].cx-g.cards[i].cx)*q, dy=(g.rows[i].cy-g.cards[i].cy)*q;
+        c.style.opacity=a*(1-seg(p,0.7,1));
+        c.style.transform='translate('+dx+'px,'+(dy+lerp(30,0,a))+'px) scale('+lerp(1,0.3,q)+')';
+      });
+      if(moreF){ var mf=fadeUp(moreF,b,T.in+n*T.inGap+0.2); moreF.style.opacity=mf*(1-seg(b,landAt(n-1)-0.3,landAt(n-1))); }
+      var cp=seg(b,T.table,T.table+0.55), st=eInOut(seg(b,landAt(n-1)+0.1,landAt(n-1)+0.7))*(o.settle||0);
+      card.style.opacity=eOut(cp); card.style.transform='translateY('+(lerp(120,0,eBack(cp))-st)+'px)';
+      rows.forEach(function(r,i){
+        var l=landAt(i);
+        r.style.opacity=b<l?0.12:1;
+        r.classList.toggle('scan',b>=l&&b<l+0.35);
+        r.classList.toggle('on',!!o.files[i].warn&&b>=l+0.2);
+      });
+      if(mapEl){ var mp=eOut(seg(b,landAt(o.map.at)-0.05,landAt(o.map.at)+0.3));
+        mapEl.style.opacity=mp; mapEl.style.transform='translateY('+lerp(8,0,mp)+'px) scale('+lerp(.7,1,eBack(mp))+')';
+        ths[o.map.col].classList.toggle('hit',b>=landAt(o.map.at)-0.05&&b<landAt(o.map.at)+1.2); }
+      renderFlags(flags,b,warns.length?landAt(warns[0])+0.45:0,0.3);
+      if(moreR) fadeUp(moreR,b,doneAt-0.25);
+      generateFx(card,badge,shine,b,doneAt);
+    }
+  };
+}
+
+/* =====================================================================
+   RiskRank：和昨天、近 7 天比 → 异常标出来 → 按轻重重新排序 → 交给人确认
+   用 div 网格画行（不用 <table>）：重新排序时每行要独立上下移动，表格行上的 transform 不可靠。
+   opts: {rows:[{name, tag, cls:'dy'|'tb', value, delta, down:true, issue:'差评 1 条未回', level:'high'|'mid'|''}],
+          columns:['门店','来源','客流','较昨日','需要处理'], grid:'190px 100px 120px 130px 1fr', rowH:62,
+          title, sub, badgeText, top:760, order:[排序后从上到下依次是原来的第几行],
+          confirm:{text:'确认这 3 项', done:'✓ 运营已确认'},
+          t:{in:0.2, delta:1.0, deltaGap:0.18, issue:2.4, issueGap:0.25, sort:3.4, sortDur:0.8, confirm:4.8, press:5.6}}
+   .render(b) .cueTimes() → {deltas, issues, sort, press}
+   ===================================================================== */
+function RiskRank(cam, o){
+  var n=o.rows.length;
+  if(n<3||n>8) throw new Error('RiskRank：3–8 行（现在 '+n+' 行）');
+  var T={in:0.2,delta:1.0,deltaGap:0.18,issue:2.4,issueGap:0.25,sort:3.4,sortDur:0.8,confirm:4.8,press:5.6}, k;
+  for(k in (o.t||{})) T[k]=o.t[k];
+  var RH=o.rowH||62, top=o.top==null?760:o.top, grid=o.grid||'190px 100px 120px 130px 1fr';
+  var order=o.order||o.rows.map(function(r,i){return i;}), slot={};
+  order.forEach(function(orig,k2){slot[orig]=k2;});
+  var issueIdx=o.rows.map(function(r,i){return r.issue?i:-1;}).filter(function(i){return i>=0;});
+  var rowsHTML=o.rows.map(function(r,i){
+    return '<div class="rr-row lv-'+(r.level||'none')+'" style="top:'+(i*RH)+'px;height:'+RH+'px;grid-template-columns:'+grid+'">'+
+      '<div class="c nm">'+r.name+'</div><div class="c"><span class="xt '+(r.cls||'')+'">'+r.tag+'</span></div>'+
+      '<div class="c r">'+r.value+'</div><div class="c r dl'+(r.down?' down':'')+'">'+(r.delta||'')+'</div>'+
+      '<div class="c is">'+(r.issue?'<span class="rr-tag">'+r.issue+'</span>':'')+'</div></div>';
+  }).join('');
+  var card=_el('<div class="glass rr" style="top:'+top+'px">'+
+    '<div class="gh"><div><div class="t">'+o.title+'</div><div class="id">'+(o.sub||'')+'</div></div><div class="badge">'+(o.badgeText||'✓ 已确认')+'</div></div>'+
+    '<div class="rr-head" style="grid-template-columns:'+grid+'">'+o.columns.map(function(c,j){return '<div class="c'+(j===2||j===3?' r':'')+'">'+c+'</div>';}).join('')+'</div>'+
+    '<div class="rr-body" style="height:'+(n*RH)+'px">'+rowsHTML+'</div>'+
+    (o.confirm?'<div class="rr-act"><span class="rr-btn">'+o.confirm.text+'</span></div>':'')+'<div class="shine"></div></div>');
+  cam.appendChild(card);
+  var rows=[].slice.call(card.querySelectorAll('.rr-row')), btn=card.querySelector('.rr-btn'),
+      badge=card.querySelector('.badge'), shine=card.querySelector('.shine');
+  function issueAt(i){return T.issue+issueIdx.indexOf(i)*T.issueGap;}
+  return {
+    card:card,
+    cueTimes:function(){return {deltas:o.rows.map(function(r,i){return T.delta+i*T.deltaGap;}), issues:issueIdx.map(issueAt), sort:T.sort, press:T.press};},
+    render:function(b){
+      var ci=seg(b,T.in,T.in+0.45);
+      card.style.opacity=eOut(ci); card.style.transform='translateY('+lerp(60,0,eOut(ci))+'px)';
+      var q=eInOut(seg(b,T.sort,T.sort+T.sortDur));
+      rows.forEach(function(el,i){
+        el.querySelector('.dl').style.opacity=eOut(seg(b,T.delta+i*T.deltaGap,T.delta+i*T.deltaGap+0.3));
+        var tg=el.querySelector('.rr-tag');
+        if(tg){ var ip=eOut(seg(b,issueAt(i),issueAt(i)+0.3)); tg.style.opacity=ip; tg.style.transform='translateX('+lerp(-16,0,ip)+'px)'; }
+        el.classList.toggle('on',!!o.rows[i].issue&&b>=issueAt(i));
+        el.style.transform='translateY('+((slot[i]-i)*RH*q)+'px)';
+      });
+      if(btn){
+        var bp=eOut(seg(b,T.confirm,T.confirm+0.35)), pr=seg(b,T.press,T.press+0.12);
+        btn.style.opacity=bp; btn.style.transform='scale('+(b>=T.press&&b<T.press+0.12?0.96:1)+')';
+        btn.classList.toggle('ok',b>=T.press+0.12); btn.textContent=b>=T.press+0.12?o.confirm.done:o.confirm.text;
+      }
+      generateFx(card,badge,shine,b,T.press+0.3);
     }
   };
 }

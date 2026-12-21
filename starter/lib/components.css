@@ -204,3 +204,38 @@ table.tb{width:100%;border-collapse:collapse;font-size:26px;}
 .sysbox{position:absolute;left:220px;top:1170px;width:640px;height:170px;border-radius:30px;background:#15151B;color:#fff;display:flex;align-items:center;gap:28px;padding:0 44px;box-shadow:0 24px 60px rgba(20,24,60,.3);opacity:0;}
 .sysbox b{display:block;font-size:38px;}
 .sysbox > div > span{font-size:24px;color:rgba(255,255,255,.6);}   /* 只作用于说明小字，不碰标题里的英文 */
+
+/* ---------- 多份导出表 → 一张汇总表（MergeTable） ---------- */
+.xf{position:absolute;width:288px;height:124px;border-radius:18px;background:#fff;box-shadow:0 14px 34px rgba(30,40,90,.14);padding:14px 18px;opacity:0;z-index:15;}
+.xf-h{display:flex;align-items:center;gap:10px;font-size:21px;color:var(--ink-2);}
+.xf-h b{font-weight:700;}
+.xt{display:inline-block;font-size:18px;font-weight:700;line-height:1;padding:5px 9px;border-radius:8px;color:#fff;background:var(--ink-2);}
+.xt.dy{background:var(--ink);} .xt.tb{background:var(--violet);}
+.xf-n{font-size:27px;font-weight:800;color:var(--ink);margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.xf-c{font-size:19px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.xf-c em{font-style:normal;color:var(--blue);font-weight:700;}
+.xf-more{position:absolute;left:72px;right:72px;text-align:center;font-size:24px;color:var(--muted);opacity:0;}
+.mt .tb td{height:56px;font-size:26px;}
+.mt .tb th{font-size:22px;}
+.mt .tb th.r,.mt .tb td.r{text-align:right;font-variant-numeric:tabular-nums;}
+.mt .tb td:first-child{font-weight:700;}
+.mt-more{font-size:22px;color:var(--muted);padding:8px 10px 0;opacity:0;}
+.mt-note{font-size:21px;color:var(--muted);padding:8px 32px 12px;}
+.mt-map{position:absolute;white-space:nowrap;font-size:20px;font-weight:700;color:#fff;background:var(--violet);padding:6px 12px;border-radius:999px;opacity:0;z-index:6;}
+
+/* ---------- 风险排序表（RiskRank） ---------- */
+.rr-head{display:grid;padding:12px 28px 8px;font-size:22px;color:var(--muted);font-weight:600;border-bottom:2px solid rgba(0,0,0,.1);}
+.rr-head .r,.rr-row .r{text-align:right;padding-right:18px;}
+.rr-body{position:relative;margin:0 28px;}
+.rr-row{position:absolute;left:0;right:0;display:grid;align-items:center;border-bottom:1px solid rgba(0,0,0,.07);font-size:26px;color:var(--ink);}
+.rr-row .c{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rr-row .nm{font-weight:700;padding-left:8px;}
+.rr-row .r{font-family:var(--en);font-variant-numeric:tabular-nums;font-weight:600;}
+.rr-row .dl{opacity:0;} .rr-row .dl.down{color:var(--red);}
+.rr-tag{display:inline-block;font-size:21px;font-weight:700;padding:5px 10px;border-radius:8px;opacity:0;background:rgba(0,0,0,.06);}
+.rr-row.lv-high .rr-tag{background:rgba(229,72,77,.14);color:var(--red);}
+.rr-row.lv-mid .rr-tag{background:var(--amber-soft);color:#8A5A00;}
+.rr-row.on.lv-high{background:rgba(229,72,77,.07);} .rr-row.on.lv-mid{background:rgba(224,162,58,.10);}
+.rr-act{display:flex;justify-content:center;padding:18px 28px 22px;}
+.rr-btn{font-size:28px;font-weight:800;color:#fff;background:var(--blue);padding:14px 30px;border-radius:999px;opacity:0;}
+.rr-btn.ok{background:var(--ink);}

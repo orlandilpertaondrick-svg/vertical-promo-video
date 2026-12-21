@@ -23,6 +23,8 @@
 | `ChipFlight` | 信息块从来源飞进卡片槽位；槽位可带「预填」小标、可标黄 | S7 | 聊天 → 工单 / 量尺单 / 订单 |
 | `generateFx` | 卡片生成：徽章弹出 + 边框变蓝 + 一道光 | S7 | 任何「生成完成」 |
 | `renderFlags` | 黄色提醒依次出现、图标呼吸 | S7 | 任何「交给人确认」 |
+| `MergeTable` | 多份导出表一份份飞进汇总表的一行；表头叫法不同的同名指标对齐（紫色提示）；有问题的那一行标黄 + 提醒；全部落位后表格上移居中 | 报表汇总样片（未附源码） | 多门店 / 多平台报表汇总、对账 |
+| `RiskRank` | 汇总表和昨日 / 近 7 日比 → 异常标出来 → 行按轻重重新排序 → 人点确认 | 报表汇总样片（未附源码） | 巡检、风险预警、工单排优先级 |
 | `ReportCompose` | 几份来源合成一份正式文件 → 签名 → 公章 → 多页骑缝章 → 徽章 | S9 | 报价书、合同、方案 |
 | `GroupToSystem` | 留痕卡圈成一组 → 时间线串起 → 一条线整组接进现有系统 | S10 | 接入 ERP / CRM / 现有系统 |
 | `TurnTitle` | 两行大字逐字出现 → 上移淡出；`center` 给轨道线和光晕定位 | S6 | 所有片子的转折（默认） |
@@ -47,6 +49,9 @@ StampPile(container, {pile:[[旋转,x,y]], pages:[{e,k}], page:{title,no,signers
 NotifPile(container, [[头像字,名字,内容,角标]], {top,gap}) .render(t, 起点)
 ChipFlight(parent, card, [{slot,value,tag}]) .measure() .render(b, i=>起点, t0, gap, dur, arc) .landTimes(t0,gap,dur) .slots
 generateFx(card, badge, shine, b, 时刻)    renderFlags([提醒元素], b, 起点, 间隔)
+MergeTable(cam, {files:[{tag,cls,src,name,colsHTML,row,warn}], columns, widths, right, title, sub, badgeText, moreFiles, moreRows, note, map:{text,col,at}, top:{files,table}, settle, card:{w,h}, t:{in,inGap,table,fly,flyGap,flyDur}})（对齐时该列表头加 class「hit」，换风格时可整格亮起） .measure() .render(b) .landTimes() .doneAt
+RiskRank(cam, {rows:[{name,tag,cls,value,delta,down,issue,level:'high'|'mid'}], order, columns, grid, rowH, title, sub, badgeText, top, confirm:{text,done}, t:{in,delta,deltaGap,issue,issueGap,sort,sortDur,confirm,press}}) .render(b) .cueTimes()（行用 div 网格画，排序时每行独立移动）
+StampPile / ReportCompose 加 `seal:false` 不盖章（日报、清单这类文件）；ReportCompose 的 `signers:[]` 不签名
 ReportCompose(cam, {sources:[{icon,title,id}], bodyHTML(逐行出现的块加 class="rb"), signers, sealText, badgeText, merge, t:{src,merge,page,rows,sig,seal,fan,qf,done}}) .render(y) .blocks
 GroupToSystem(cam, {items:[{icon,title,lineHTML,tag}], system:{titleHTML,sub,iconSVG}, top}) .measure() .render(z,收拢进度) .gatherItems()
 TurnTitle(scene, {line1, line2, top}) .render(w) .center      ClosingCard(scene, {line1, line2, subHTML, ctaHTML, top}) .render(c) .center
@@ -57,6 +62,13 @@ sealSVG(章名, 备注) 示意印章（章名必须写「示例…」，备注�
 
 引擎里的通用件：`kinetic`（逐字上浮字幕）、`fadeUp`、`vSwap`（上推）/ `hSwap`（左滑）/ `zoomIn`（收束段）、`camPush`（缓慢推镜）、`flyChip`、`ring`（荡开的光环）、`gatherTo`（收拢到一点）、`pos` / `box`（排版坐标）。
 
+## 换风格：组件只管结构和动作，外观在页面里覆盖
+
+- 组件的外观来自 `components.css`。换风格（例：「大字报」风格）时，在 film.html 自己的 `<style>` 里覆盖同名类即可，组件代码不用改。`generateFx` 会写行内 `border-color`，要固定边框颜色时加 `!important`
+- **页面里不要自己起和组件库同名的类**，否则组件样式会套到你的元素上（有一条样片把场景容器叫 `.page`，结果被「一份份盖章」的文件页样式压成一个小白框）。常用的占用名：`.page .paper .title .small .kicker .scene .cam .glass .badge .flag .chip .tb .row .rows .cell .slot .src .rep .big .disclaimer .shine .world .stage`；起名前可以用 `grep -o '^\.[a-z-]*' lib/*.css` 查。**check.py 会自动查**：页面顶层规则定义、自己标记里也用、组件库顶层也定义的类名直接报。有意照组件结构手写再换皮时，用 `#id .类名` 限定范围，或在页面 `<style>` 里写注释 `/* 沿用组件类: paper tb */` 声明
+- `ClosingCard` / `TurnTitle` 两行间距按 92px 字号设计（行距 120px），加大字号会让两行叠在一起；逐字的 `.hl` 色块不要加 padding（会撑开字距），用左右 box-shadow 把字块连成一条
+- `.scene` 只负责显隐，**不负责定位**。场景直接放在画布下（不在 `.world` 里）时，要自己写 `position:absolute;inset:0`
+
 ## 数量上限（超出会直接报错，避免导出后才发现出画）
 
 | 组件 | 上限 | 说明 |
@@ -64,6 +76,8 @@ sealSVG(章名, 备注) 示意印章（章名必须写「示例…」，备注�
 | `ErrorChain` 节点 | 2–6 个 | 节点宽度按数量自动缩，4 个时 200px |
 | `ReportCompose` 来源 | 1–3 份 | 来源卡宽度按数量自动排，2 份时 430px、3 份时 261px；标题和单号太长会显示省略号，3 份时单号尽量短 |
 | `GroupToSystem` 留痕卡 | 2–4 张 | 系统框紧跟组框下方；4 张时底边约 1508。自定义 `top` 让系统框底边超过 1510 会报错 |
+| `RiskRank` 行数 | 3–8 行 | 每行 62px；6 行时整张卡约 590px 高 |
+| `MergeTable` 导出表 | 2–6 份 | 3 列网格，每份 288×124；表格每行 56px，6 行时整张卡约 600px 高 |
 | `ChatThread` 关键词 | 必须能在对应消息里找到原文 | 改聊天文案后找不到会直接报错 |
 | `ChipFlight` 槽位 | 卡片里必须有对应 `data-slot` | 未落位的槽位保留内容、文字透明，尺寸不跳 |
 

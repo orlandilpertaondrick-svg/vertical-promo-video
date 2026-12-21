@@ -27,7 +27,7 @@
 | 示意印章 | `#D33A2C` |
 | 字体 | 中文 `WX Noto Sans SC`（Noto Sans SC 可变字重），英文数字 `WX Inter`；本地加载，渲染不依赖网络 |
 
-配色在 `starter/lib/brand.css` 的 `:root` 里，换成自己产品的主色即可。
+配色在 `starter/lib/brand.css` 的 `:root` 里，换成自己产品的主色即可。小镇样例（`town`）不用两个世界，颜色写在它自己 `film.html` 的 `:root` 里（深蓝、红、琥珀、绿、金），跟着底图的光线走。
 
 ## 两个世界
 

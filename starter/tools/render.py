@@ -4,7 +4,7 @@
   python3 -I tools/render.py                    完整导出，默认 out/成片.mp4 + out/成片_封面.png
   python3 -I tools/render.py 30 --out=out/成片_v2.mp4      （封面跟着叫 成片_v2_封面.png）
   python3 -I tools/render.py --audio            只重新混音（画面没改时用，几十秒）
-  python3 -I tools/render.py --sfx-only         不带配乐（不是交付物，只在用户点名要时用）
+  python3 -I tools/render.py --sfx-only         不带配乐（不是交付物，只在明确需要时用）
   python3 -I tools/render.py --page=film.html   指定页面
 依赖：Chrome（找不到时用环境变量 WX_CHROME 指定可执行文件）、ffmpeg / ffprobe。只用 Python 标准库，兼容 Python 3.9（Mac 自带）。
 Chrome 的临时配置放在系统临时目录；写入受限的环境可用环境变量 TMPDIR 指定位置（路径要短，比如 /tmp/wx：
@@ -161,7 +161,7 @@ class Browser:
             self.cdp.call('Page.enable')
             self.cdp.call('Runtime.enable')
             self.cdp.call('Page.navigate', url=page_url)
-            for _ in range(150):
+            for _ in range(450):                          # 帧序列 / 大贴图多的页面在挂载盘上可能要加载十几秒，给到 45 秒
                 try:
                     if self.cdp.val('document.readyState==="complete" && typeof window.seek==="function"'):
                         break
@@ -170,8 +170,11 @@ class Browser:
                 time.sleep(0.1)
             else:
                 why = ('\n页面报错：' + self.cdp.errors[-1][:600]) if self.cdp.errors else ''
-                raise RuntimeError(f'页面 15 秒内没有就绪（没有 window.seek）：{page_url}{why}')
+                raise RuntimeError(f'页面 45 秒内没有就绪（没有 window.seek）：{page_url}{why}')
             self.cdp.val('document.fonts.ready.then(()=>true)')
+            # 图片（天空贴图等）加载完不等于解码完：先全部解码，首帧才不会截到空白；data-seq 的帧序列图太多，留给绘制时同步解码
+            self.cdp.val('Promise.all(Array.from(document.images).filter(i=>!i.dataset.seq)'
+                         '.map(i=>i.decode().catch(()=>0))).then(()=>true)')
         except BaseException:
             self.close()
             raise
@@ -274,9 +277,10 @@ def capture():
 
 
 def music_track(music):
-    """按 film.html 的 MUSIC 段落生成整片配乐；段落没变就复用缓存。"""
+    """按 film.html 的 MUSIC 段落生成整片配乐；段落和 gen_music.py 都没变才复用缓存。"""
     sec = {k: v for k, v in music.items() if k != 'gain'}
-    key = hashlib.md5(json.dumps(sec, sort_keys=True).encode()).hexdigest()[:10]
+    gen = os.path.join(ROOT, 'tools', 'gen_music.py')                  # 只改了编曲代码、没改段落时也要重新生成
+    key = hashlib.md5(json.dumps(sec, sort_keys=True).encode() + open(gen, 'rb').read()).hexdigest()[:10]
     path = os.path.join(WORK, f'music_{key}.wav')
     if not os.path.exists(path):
         print('生成配乐（约 1 分钟）…', flush=True)
@@ -335,7 +339,7 @@ def mix(dur, cues, music, beds):
         else:
             ln = (f'loudnorm=I={LUFS}:TP={TP}:LRA=11:measured_I={m["input_i"]}:measured_TP={m["input_tp"]}:'
                   f'measured_LRA={m["input_lra"]}:measured_thresh={m["input_thresh"]}:offset={m["target_offset"]}:linear=true,'
-                  f'aresample=48000,alimiter=limit=0.79:level=false')   # 响度拉高后再限幅一次，防止编码后过冲
+                  f'aresample=192000,alimiter=limit=0.79:level=false,aresample=48000')   # 响度拉高后再限幅一次；在 192k 下限幅 ≈ 按真峰值限幅，编码后不容易过冲
         # AAC 编码会让尖锐的瞬态（盖章、冲击）过冲 1–2 dB，编码前限幅管不住；
         # 所以以成品实测为准：超了多少就整体降多少，只重编音频（画面直接复制），最多 3 轮
         gain = 0.0                             # 始终等于当前 tmp 实际用的衰减

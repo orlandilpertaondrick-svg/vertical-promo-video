@@ -2,7 +2,7 @@
    品牌与转场组件（依赖 engine.js）
    默认不露出品牌（实践经验：Logo、品牌名、官网会让平台判成硬广，影响流量）：
      转折用 TurnTitle，落版用 ClosingCard，画面里不放角标。
-   LogoHandoff / EndCard / 角标（.wm + fillLogoSlots）只在用户明确要求露出品牌时用。
+   LogoHandoff / EndCard / 角标（.wm + fillLogoSlots）只在明确要求露出品牌时用。
    ===================================================================== */
 var BRAND={name:'你的品牌', nameHTML:'你的品牌', url:'example.com'};   // 占位：要露出品牌时换成自己的
 
@@ -119,7 +119,7 @@ function ClosingCard(sceneEl, opts){
   }};
 }
 
-/* ---------- 品牌版（只在用户明确要求露出品牌时用） ---------- */
+/* ---------- 品牌版（只在明确要求露出品牌时用） ---------- */
 
 /* ---------- Logo 交接：Logo 随面板一起上来、旋转登场 → 两行大字 → Logo 飞到右上角变成角标 ----------
    opts: {line1:[parts], line2:[parts], appear:-0.3, textAt:[0.25,0.6], textOut:[2.2,2.6], fly:[2.3,2.95]}

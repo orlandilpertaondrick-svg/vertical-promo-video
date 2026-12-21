@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>微缩小镇 · 连锁门店巡店（样例）</title>
+<!--
+  微缩小镇样例（连锁门店巡店，约 58 秒竖屏；门店、人名、数字全部虚构）。
+  故事用时间讲：深夜还剩 22 家没看 → 熬到 02:40 漏了一家 → 第二天总部追问、消息不断
+  → 当晚小镇后面升起一座灯塔（系统）→ 清晨灯塔扫一遍 30 家，照出问题店，日报发出 → 同样的人，多管几家店。
+
+  改片顺序（详见 references/style-town.md）：
+    1. 内容区 CONTENT：所有上屏文字          2. 时间区：T、各段时间点、VO 旁白表
+    3. 换了底图才动 GEO：底图里的坐标        4. 素材开关 ASSETS：有 Veo 开场 / AI 声音时打开
+  画面分四层：底图 #bg3d（同一座镇的 8 种光线）· 世界层 #world（光束、纸、勾，随镜头缩放）· 标注层 #ui（跟着镜头走，字号不变）· 字幕和清单（HTML）。
+  所有画面都由 seek(t) 直接算出，没有累积状态。
+-->
+<link rel="stylesheet" href="lib/brand.css">
+<link rel="stylesheet" href="lib/engine.css">
+<style>
+  :root{--navy:#1D2433;--red:#F0503C;--amb:#F5A623;--grn:#2BB673;--gold:#FFD36B;}
+  .stage{font-family:var(--zh);color:#fff;background:#0A0F24;}
+  svg.lay{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:visible;}
+  svg text{font-family:var(--zh);}
+  #bg3d{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;}
+  #bg3d img{position:absolute;left:0;top:0;width:1080px;height:1920px;opacity:0;}
+  #lightoff{filter:brightness(.5) saturate(.6);}                          /* 开场熄灯：同一张夜景压暗，只露一栋楼（GEO.offHouse） */
+  #opn{position:absolute;left:0;top:0;width:1080px;height:1920px;}
+  #vig{position:absolute;inset:0;background:radial-gradient(ellipse 78% 62% at 50% 56%,rgba(4,6,20,0) 52%,rgba(4,6,20,.62) 100%);opacity:0;}
+  /* 封面 */
+  .meta{position:absolute;left:72px;top:226px;font-size:34px;font-weight:800;letter-spacing:.06em;color:#C9D0F0;}
+  #bigclk{position:absolute;left:62px;top:276px;font-family:var(--en);font-size:230px;font-weight:900;letter-spacing:-.04em;line-height:1;color:var(--gold);
+    text-shadow:0 0 50px rgba(255,200,90,.45),0 0 120px rgba(255,180,60,.25);transform-origin:0 0;white-space:nowrap;}
+  #bigclk i{font-style:normal;}
+  .cv-hd{position:absolute;left:72px;right:72px;top:520px;font-size:76px;font-weight:900;line-height:1.16;}
+  .cv-hd b{color:var(--gold);}
+  .cv-pill{position:absolute;left:50%;transform:translateX(-50%);top:1360px;white-space:nowrap;font-size:34px;font-weight:800;padding:16px 32px;border-radius:999px;
+    background:rgba(12,16,40,.74);border:2px solid rgba(255,255,255,.26);color:#E7EAF7;box-shadow:0 10px 30px rgba(4,6,20,.35);}
+  .cv-pill b{color:var(--gold);font-family:var(--en);}
+  /* 字幕 */
+  .cap{position:absolute;left:72px;right:72px;top:0;opacity:0;}
+  .cap .k{position:absolute;top:214px;font-size:26px;font-weight:800;letter-spacing:.1em;color:#FFE0B8;}
+  .cap .h{position:absolute;top:258px;left:0;right:0;font-size:84px;font-weight:900;line-height:1.14;text-shadow:0 6px 30px rgba(10,10,40,.18);}
+  .cap .h b{color:var(--gold);}
+  .cap .s{position:absolute;top:462px;font-size:32px;font-weight:700;color:rgba(255,255,255,.82);}
+  .cap.dk{color:var(--navy);} .cap.dk .h{text-shadow:none;} .cap.dk .h b{color:var(--red);} .cap.dk .s{color:#4A5066;}
+  #clk{position:absolute;right:150px;top:206px;height:50px;padding:0 20px 0 14px;border-radius:999px;display:flex;align-items:center;gap:10px;
+    font-family:var(--en);font-size:28px;font-weight:800;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.26);color:#fff;opacity:0;white-space:nowrap;}
+  #clk i{width:22px;height:22px;border-radius:50%;flex:none;}
+  #clk small{font-family:var(--zh);font-size:22px;font-weight:800;}
+  #clk.dk{background:rgba(29,36,51,.08);border-color:rgba(29,36,51,.18);color:var(--navy);}
+  #cnt{position:absolute;left:72px;top:532px;font-size:30px;font-weight:900;padding:8px 20px;border-radius:999px;background:rgba(14,18,44,.74);border:1.5px solid rgba(255,255,255,.16);opacity:0;white-space:nowrap;}
+  #cnt b{font-family:var(--en);color:var(--gold);}
+  /* 左侧清单（S7–S10） */
+  #side{position:absolute;left:72px;top:530px;width:936px;height:420px;}
+  .pl{position:absolute;left:0;top:0;white-space:nowrap;font-size:32px;font-weight:900;padding:10px 24px 10px 12px;border-radius:999px;color:#fff;
+    background:rgba(14,18,44,.74);border:1.5px solid rgba(255,255,255,.16);box-shadow:0 12px 30px rgba(10,10,40,.22);opacity:0;}
+  .pl em{font-style:normal;font-family:var(--en);display:inline-block;width:44px;height:44px;line-height:44px;text-align:center;border-radius:50%;background:#fff;color:var(--navy);margin-right:12px;font-size:26px;vertical-align:1px;}
+  .pl.sm{font-size:28px;padding:9px 24px;}
+  .pl.red em{background:var(--red);color:#fff;} .pl.amb em{background:var(--amb);color:#fff;} .pl.ok em{background:var(--grn);color:#fff;} .pl.gold em{background:var(--gold);color:var(--navy);}
+  .pl.btn{background:#fff;color:var(--navy);padding:10px 28px;border-color:#fff;}
+  .pl.day{background:#fff;color:var(--navy);border-color:rgba(29,36,51,.08);box-shadow:0 10px 26px rgba(29,36,51,.12);}
+  .pl.day::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:var(--so,0);
+    background:linear-gradient(105deg,rgba(255,211,107,0) 32%,rgba(255,196,80,.5) 50%,rgba(255,211,107,0) 68%) no-repeat;background-size:220% 100%;background-position:var(--sx,110%) 0;}
+  .pl .tm{font-family:var(--en);color:var(--red);margin-right:14px;}
+  .pl small{font-size:22px;font-weight:800;margin-left:14px;padding:3px 10px;border-radius:8px;background:rgba(29,36,51,.07);color:#5E6478;}
+  #cnt em{font-style:normal;display:inline-block;width:36px;height:36px;line-height:36px;text-align:center;border-radius:50%;background:var(--grn);color:#fff;margin-right:10px;font-size:22px;}
+  .disc{position:absolute;left:0;right:0;top:1560px;text-align:center;font-size:24px;color:rgba(29,36,51,.6);letter-spacing:.1em;opacity:0;}
+  .disc.lt{color:rgba(255,255,255,.7);text-shadow:0 1px 3px rgba(0,0,0,.5);}   /* 夜景上用浅色字 */
+  /* 落版 */
+  .end{position:absolute;left:72px;right:72px;top:330px;text-align:center;color:var(--navy);opacity:0;}
+  .end .h{font-size:96px;font-weight:900;line-height:1.16;}
+  .end .h b{color:var(--red);}
+  .end .s{font-size:38px;font-weight:800;margin-top:28px;} .end .s b{color:var(--red);}
+  .end .cta{display:inline-block;margin-top:40px;background:var(--navy);color:#fff;font-size:36px;font-weight:800;padding:20px 38px;border-radius:999px;}
+  /* 落版算账：起始家数 → 往上数，跟着新店落地；数满停在 END.to（默认 N） */
+  .end .n{position:absolute;left:0;right:0;top:-118px;opacity:0;}
+  .end .n span{display:inline-block;font-size:40px;font-weight:900;padding:10px 30px;border-radius:999px;background:#fff;box-shadow:0 10px 26px rgba(29,36,51,.12);}
+  .end .n em,.end .n b{font-style:normal;font-family:var(--en);display:inline-block;}
+  .end .n u{text-decoration:none;}
+  .end .n em{color:#8A90A2;} .end .n i{font-style:normal;color:#8A90A2;margin:0 14px;}
+  .end .n b{min-width:58px;font-size:48px;}
+  /* 光标：S8 / S9 点一下「确认」 */
+  #cur{position:absolute;left:0;top:0;width:46px;height:56px;pointer-events:none;display:none;}
+  #cur svg{position:absolute;left:0;top:0;width:46px;height:56px;overflow:visible;transform-origin:4px 2px;filter:drop-shadow(0 6px 10px rgba(10,10,40,.35));}
+  #cur i{position:absolute;left:-30px;top:-32px;width:68px;height:68px;border-radius:50%;border:4px solid #fff;box-sizing:border-box;opacity:0;}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div id="bg3d"><img data-k="night" src="img/town_night.jpg" alt=""><img data-k="dim" src="img/town_night_dim.jpg" alt=""><img id="lightoff" src="img/town_night.jpg" alt=""><img data-k="overcast" src="img/town_overcast.jpg" alt=""><img data-k="towerClip" src="img/town_night_tower.jpg" alt=""><img data-k="tower" src="img/town_night_tower.jpg" alt=""><img data-k="dawn" src="img/town_dawn.jpg" alt=""><img data-k="sunrise" src="img/town_sunrise.jpg" alt=""><img data-k="day" src="img/town_day.jpg" alt=""><img data-k="plus5" src="img/town_day_plus5.jpg" alt=""></div>
+  <svg class="lay" id="worldSvg" viewBox="0 0 1080 1920">
+    <defs>
+      <radialGradient id="gLamp"><stop offset="0" stop-color="#FFE7A8" stop-opacity=".9"/><stop offset=".4" stop-color="#FFD98A" stop-opacity=".35"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></radialGradient>
+      <linearGradient id="gBeamW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6D8" stop-opacity=".55"/><stop offset="1" stop-color="#FFE7A8" stop-opacity=".18"/></linearGradient>
+      <linearGradient id="gBeamR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF2C2" stop-opacity=".12"/><stop offset="1" stop-color="#FF5A43" stop-opacity=".62"/></linearGradient>
+      <linearGradient id="gBeamA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF2C2" stop-opacity=".12"/><stop offset="1" stop-color="#FFB23E" stop-opacity=".62"/></linearGradient>
+      <filter id="blur8" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+      <filter id="sh" x="-20%" y="-40%" width="140%" height="200%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#1D2433" flood-opacity=".22"/></filter>
+    </defs>
+    <g id="world"></g>
+  </svg>
+  <div id="vig"></div>
+  <canvas id="opn" width="1080" height="1920"></canvas><div id="opnF" hidden></div>
+  <svg class="lay" id="ui" viewBox="0 0 1080 1920"></svg>
+
+  <!-- 以下容器的文字都由 CONTENT 填充，这里不写文案 -->
+  <div id="cover"><div class="meta" id="cvMeta"></div><div class="cv-hd"><span id="cvA"></span><br><span id="cvB"></span><b id="left22"></b><span id="cvC"></span></div><div class="cv-pill" id="cvPill"></div></div>
+  <div id="bigclk"></div>
+  <div id="clk"><i></i><span></span></div>
+  <div id="cnt"></div>
+  <div class="cap" id="c2"></div><div class="cap dk" id="c3"></div><div class="cap dk" id="c5"></div><div class="cap" id="c6"></div>
+  <div class="cap" id="c7"></div><div class="cap" id="c8"></div><div class="cap" id="c9"></div><div class="cap dk" id="c10"></div>
+  <div id="side">
+    <div class="pl gold sm" id="stk7"></div>
+    <div class="pl" id="r0"></div><div class="pl" id="r1"></div><div class="pl" id="r2"></div><div class="pl btn" id="b8"></div>
+    <div class="pl gold" id="p9a"></div><div class="pl sm" id="p9b"></div><div class="pl sm" id="p9c"></div><div class="pl sm" id="p9d"></div><div class="pl btn" id="b9"></div>
+    <div class="pl gold" id="t9a"></div><div class="pl sm" id="t9b"></div><div class="pl sm" id="t9c"></div><div class="pl sm" id="t9d"></div>
+    <div class="pl day" id="l1"></div><div class="pl day" id="l2"></div><div class="pl day" id="l3"></div><div class="pl day" id="l4"></div>
+  </div>
+  <div class="disc" id="disc"></div>
+  <div class="end" id="end"><div class="n" id="n35"><span><em id="endFrom"></em> <u id="endU1"></u><i>→</i><b id="n35v"></b> <u id="endU2"></u></span></div><div class="h" id="endH"></div><div class="s" id="endS"></div><div class="cta" id="endCta"></div></div>
+  <div id="cur"><svg viewBox="0 0 46 56"><path d="M4 2 L4 44 L15 33 L23 52 L31 48 L23 30 L39 30 Z" fill="#fff" stroke="#1D2433" stroke-width="3.5" stroke-linejoin="round"/></svg><i></i></div>
+</div>
+
+<script src="lib/engine.js"></script>
+<script>
+/* =====================================================================
+   1. 内容区：换行业先改这里。<b> 是强调色；一行主字幕（84px）不超过 11 个汉字
+   ===================================================================== */
+var CONTENT={
+  cover:{ meta:'周日 · 区域经理 · 还在加班', line1:'30 家门店的日报，', before:'还剩 ', left:22, unit:' 家', after:'没看', pill:'明早 <b>9:00</b> 前，日报要交总部' },
+  caps:{                                                    // k 角标（可省）· h 两行主字幕 · s 副字幕 · size 主字幕字号（可省）
+    c2:{ h:'30 家门店，<br><b>一家家看、一家家抄</b>', s:'收银系统看营业额，群里看巡店照片' },
+    c3:{ h:'漏看一家，<br><b>后面全被动</b>', s:'一条差评没回，评分掉了' },
+    c5:{ h:'日报一份份写，<br><b>消息一条条来</b>', s:'做完一家，又来一家' },
+    c6:{ h:'看数据、写日报，<br><b>交给系统来做</b>', size:96 },
+    c7:{ k:'01 · 数据进来', h:'两套系统、30 家店，<br><b>一眼看完</b>', s:'所有门店的数，自动汇总到一块看板' },
+    c8:{ k:'02 · 问题排好', h:'掉量、差评、临期，<br><b>按轻重排好</b>', s:'和昨天、近 7 天比，异常标出来' },
+    c9:{ k:'03 · 日报出去', h:'日报、待办，<br><b>一起出</b>', s:'按每家店的情况排好，确认后发出' },
+    c10:{ h:'所有门店一块看板，<br><b>一次看清全部</b>', s:'每一步留痕，可追溯' } },
+  count:{ before:'已看', after:'/ 30 家' },                 // 计数条；总数 30 = 底图里的楼数
+  clock:{ nextDay:'第二天', tonight:'当晚' },
+  miss:'漏了一家：城南店',                                 // S2 结尾，指着漏看的那家（HERO）
+  effects:['差评没回','评分 ↓','客流 ↓'], boss:'总部：城南店营业额怎么掉了？',       // S3 后果 + 客户追问
+  nags:[ '今天日报呢？','周末排班定了吗？','又开了 2 家新店','差评回了吗？','上周的复盘呢？' ],   // S5 催促消息（位置和时间见 NAGS）
+  align:'堂食「实收」+ 外卖「到账」= 营业额',                  // S7 口径对齐
+  risks:[ {house:'amber',  cls:'amb', text:'河西店 · 评分 4.62 → 4.55'},            // S8 先按这个顺序出现，再按 GEO.hot 里的 n 重排
+          {house:'hero',   cls:'red', text:'城南店 · 营业额 −41%、差评未回'},
+          {house:'second', cls:'red', text:'东湖店 · 3 批原料今天临期'} ],
+  confirmRisk:['确认这 3 项','督导已确认'],
+  reports:{ n:1, title:'块总看板 + 30 份日报', lines:['城南店：差评 11:00 前回复','东湖店：临期原料今天处理','…另 28 份按各店情况生成'], confirm:['确认后发出','已确认，发出 30 份'] },   // S9 前半
+  todos:{ n:12, title:'项今日待办', lines:['11:00 前　回复城南店差评','14:00　　去城南店巡店','18:00 前　处理东湖店临期原料'] },                                                   // S9 后半
+  log:[ ['08:30','巡店汇总','督导确认'], ['08:35','风险清单','主管确认'], ['09:10','日报发出','审核后'] ], logDone:'一块看板 · 所有门店的数据一起看',   // S10 留痕
+  plus:'+N 家店',                                            // S11 新增那排店头上的标签
+  end:{ from:30, to:'N', unit:'家', h:'同样的人，<br><b>多管几家店</b>', s:'门店多、系统杂？<b>按你的来定制</b>', cta:'说说你管几家店，帮你看看怎么用起来' },
+  disc:'概念演示 · 界面为示意'
+};
+
+/* =====================================================================
+   2. 素材开关：默认用模板自带素材就能出片；生成了更好的素材再打开
+   ===================================================================== */
+var ASSETS={
+  opening:0,          // AI 开场视频的帧数（video/opening/f_000.jpg 起，24fps）。0 = 用夜景底图 + 代码熄灯开场
+  showGeo:false,      // 换底图时打开：把 GEO 里的坐标和 30 栋楼的编号画在画面上，对着底图校准；出片前关掉
+  aiAudio:false       // true = 用 AI 生成的配乐 + 旁白（先把原文件放进 audio_ai/，跑 tools/mix_ai_music.py）；false = 程序合成的 dawn 配乐、没有旁白
+};
+
+/* =====================================================================
+   3. 底图坐标：换了底图（不是同一座镇）必须在 1080×1920 的图上重新量
+   ===================================================================== */
+var GEO={
+  plate:{top:[592,748], right:[1281,1166], left:[-143,1192], bottom:[548,1610]},   // 底盘顶面四个角（可以在画面外）；只用于坐标标尺，和不填 shops 时的网格插值
+  shops:[[565,755],[735,845],[805,900],[850,925],[973,985],[1045,1045],   // 30 栋楼的屋顶，按 6×5 网格顺序：后排 → 前排共 5 排，每排从左往右 6 栋
+         [445,862],[505,828],[585,950],[672,995],[828,1090],[918,1130],   // 底图里的楼不成整齐网格时就逐栋量；楼不够 30 栋时，宽楼上放两个点
+         [210,955],[360,875],[505,985],[600,1060],[755,1122],[840,1197],   // 删掉 shops 这一项，就按 plate 四角插值出 6×5 网格
+         [363,1075],[290,1118],[375,1172],[448,1132],[606,1232],[695,1290],
+         [210,1155],[290,1195],[452,1300],[527,1272],[540,1343],[640,1340]],
+  desk:{me:[96,1082], papers:[115,1028], screen:[66,1070]},  // 左前角的办公桌：加班的人 / 纸堆（纸飞回来的落点）/ 电脑（S10 连线的终点）
+  lantern:[874,582],                                         // 灯塔灯室：光束、纸飞机的起点
+  towerClip:{x0:815, x1:932, base:914, hide:912, top:500},  // 灯塔升起：从 hide 擦到 top 的矩形
+  hot:{ hero:  {k:15, n:1, c:'#F0503C', g:'gBeamR', roof:[600,1060], win:[600,1112]},   // 漏看的那家 = 熄灯后唯一亮着的楼（k 是 shops 里的序号）
+        second:{k:17, n:2, c:'#F0503C', g:'gBeamR', roof:[840,1197], win:[842,1250]},
+        amber: {k:25, n:3, c:'#F5A623', g:'gBeamA', roof:[290,1195], win:[292,1250]} },
+  offHouse:'300px 868px,362px 834px,425px 868px,429px 976px,363px 1001px,297px 968px',   // 开场熄灯的那栋楼（轮廓）= 封面后第一家看完的店（S2 顺序表 CASC 的第一个）
+  plusTag:[830,1440]                                         // 新增那排店的标签位置
+};
+
+/* =====================================================================
+   4. 时间区（成片秒数）：先定 T，再调各段内部的时间点；音效和配乐段落跟着这些数走
+   ===================================================================== */
+var T={s1:0, s2:3, s3:7.5, s5:11, s6:15, s7:18.5, s8:28.5, s9:36.5, s10:44, s11:50.5, end:57.7};
+// S1–S2：封面时已看完 8 家；0.79 秒熄一栋楼（剩余数 22 → 21，音效卡这一帧）；S2 从桌边由近到远一家家看
+var COVER_OFF=[0.79], CASC0=3.6, CASCG=0.15;
+// S3 后果一层层升起 → 客户追问
+var CHT=[8.2,8.6,9.0], BOSS=9.5;
+// S5 纸飞机（飞向第几栋）· 催促消息（第几栋头上，什么时候）
+var PLANES=[{to:3,at:11.4},{to:13,at:12.2},{to:22,at:12.9}], NAGS=[[0,12.4],[24,12.85],[5,13.3],[26,13.7],[29,14.05]];
+// S6 当晚 → 灯塔升起 → 灯室点亮 → 时间快进到第二天早上
+var LEAVE=15.1, RISE=15.9, IGNITE=16.8, LAPSE=17, DAWN=18.4;
+// S7 数据飞回灯塔 → 探照灯按「之」字形看完 30 家 → 口径对齐
+var EXPORT0=19.9, EXPORTN=6, EXPORTG=0.16, FLYD=1.4, SCAN0=21.7, SCANG=0.12, OK7=25.5, STK7=25.9;
+// S8 照出三家 → 号牌 → 其余打勾 → 清单 → 重排 → 人点确认
+var LOCK=[29.5,29.9,30.3], BADGE=30.9, CHK8=31.1, RANK=31.5, SORT=32.5, BTN8=33.9, PRESS8=34.7;
+// S9 人点确认 → 日报飞向各家 → 待办；S10 留痕、连线、扫光；S11 新店落地
+var PRESS9=38.3, FLY9=38.5, TODO9=40.3, LOG=[44.5,44.9,45.3], PIPE=45.9, SWEEP=47.4, NEW_AT=51.5;
+// 天色：黎明 → 日出 → 白天
+var SUNRISE=[36.5,40.5], DAY=[42.9,44.1];
+// 画面里的时钟：[秒, 从周日零点起的分钟数]，相邻两点之间线性走（跳变用两个很近的点）。1427 = 23:47
+var CLK=[[0,1427],[1.5,1427],[1.51,1428],[3.3,1428],[6.9,1600],[7.3,1600],[7.31,1967],[11,1975],[11.01,2070],[14.9,2170],[15,2867],[LAPSE,2867],[DAWN,3390],[28.4,3393],[28.5,3395],[36.4,3398],[36.5,3410],[PRESS9,3430],[43.9,3432],[44,3435],[56.5,3445]];
+// 旁白：[开始秒, 文件, 时长, 稿子]。tools/mix_ai_music.py 读这张表：切句、算配乐闪避、--script 打印稿子
+var VO=[
+  [0.25,'vo01',3.29,'周日快十二点了，三十家店还没看完。'],
+  [3.7,'vo02',3.21,'一家家点开，一行行抄，抄到两点多。'],
+  [8.0,'vo03',2.44,'就怕漏了哪家，总部一早就来问。'],
+  [11.5,'vo05',2.71,'消息一条条回，人根本不够用。'],
+  [15.1,'vo06',1.35,'其实，可以换个法子。'],
+  [19.4,'vo07',3.21,'早上，三十家店的数据，已经自己汇总好了。'],
+  [23.1,'vo08',4.27,'两套系统、三十家店的数，口径先对齐，一眼就能看完。'],
+  [29.6,'vo09',6.84,'掉量、差评，还有临期，按轻重排好……先处理哪家，心里有数。'],
+  [37.3,'vo10',3.14,'日报和待办一起出。你确认了，再发。'],
+  [40.9,'vo14',3.47,'待办也按时间排好了，先做哪件，照着来就行。'],
+  [45.3,'vo11',4.32,'几十家店放在一块看板上，哪家什么情况，一眼就看清。'],
+  [51.3,'vo12',1.65,'同样的人，多管几家店。'],
+  [53.45,'vo13',3.66,'说说你管几家店……帮你看看，怎么用起来。']
+];
+
+/* =====================================================================
+   5. 以下是动效代码，换内容一般不用动
+   ===================================================================== */
+function fadeIn(t,a,d){ return eOut(seg(t,a,a+(d||0.35))); }
+function win(t,a,b,fi,fo){ return fadeIn(t,a,fi||0.35)*(1-seg(t,b-(fo||0.3),b)); }     // 在 [a,b] 里显示，两头淡入淡出
+
+// ---------- 把 CONTENT 填进页面 ----------
+(function(){
+  var D=CONTENT, c=D.cover, h=function(id,x){ $(id).innerHTML=x; };
+  h('cvMeta',c.meta); h('cvA',c.line1); h('cvB',c.before); h('cvC',c.after); h('cvPill',c.pill);
+  Object.keys(D.caps).forEach(function(id){ var p=D.caps[id]; h(id,(p.k?'<div class="k">'+p.k+'</div>':'')+'<div class="h"'+(p.size?' style="font-size:'+p.size+'px"':'')+'>'+p.h+'</div>'+(p.s?'<div class="s">'+p.s+'</div>':'')); });
+  h('stk7','<em>✓</em>'+D.align);
+  D.risks.forEach(function(r,i){ $('r'+i).className='pl '+r.cls; h('r'+i,'<em>'+GEO.hot[r.house].n+'</em>'+r.text); });
+  h('p9a','<em>'+D.reports.n+'</em>'+D.reports.title); ['p9b','p9c','p9d'].forEach(function(id,i){ h(id,D.reports.lines[i]); });
+  h('t9a','<em>'+D.todos.n+'</em>'+D.todos.title); ['t9b','t9c','t9d'].forEach(function(id,i){ h(id,D.todos.lines[i]); });
+  D.log.forEach(function(l,i){ h('l'+(i+1),'<span class="tm">'+l[0]+'</span>'+l[1]+'<small>'+l[2]+'</small>'); }); h('l4','<em style="background:#2BB673;color:#fff">✓</em>'+D.logDone);
+  h('disc',D.disc); h('endFrom',D.end.from); h('endU1',D.end.unit); h('endU2',D.end.unit); h('endH',D.end.h); h('endS',D.end.s); h('endCta',D.end.cta);
+})();
+
+// ---------- 天色权重：n 深夜 · g 阴天 · b 黎明 · s 日出 · d 白天 ----------
+function nightEnv(t){ return t<7.3?1 : t<T.s6?1-seg(t,7.3,8.0) : t<LAPSE?seg(t,T.s6,T.s6+0.8) : 1-seg(t,LAPSE,DAWN); }
+function lightAt(t){
+  var n=nightEnv(t), rest=1-n, g=0, b=0, s=0;
+  if(t<T.s6+0.8) g=rest; else { var sunr=seg(t,SUNRISE[0],SUNRISE[1]), day=seg(t,DAY[0],DAY[1]); b=rest*(1-sunr); s=rest*sunr*(1-day); }
+  return {n:n, g:g, b:b, s:s, d:Math.max(0,1-n-g-b-s)};
+}
+
+// ---------- 小镇网格：6×5 = 30 栋，(列,行,高) 映射到底图底盘的四个角 ----------
+var NC=6, NR=5, Z=150/140, DESK=GEO.desk, LAN=GEO.lantern, HOT=GEO.hot, HOTS=[HOT.hero,HOT.second,HOT.amber];
+function P(gx,gy,gz){
+  var u=(gx+0.4)/(NC+0.8), v=(gy+0.4)/(NR+0.8), c=GEO.plate, a=(1-u)*(1-v), b=u*(1-v), d=(1-u)*v, e=u*v;
+  return [c.top[0]*a+c.right[0]*b+c.left[0]*d+c.bottom[0]*e, c.top[1]*a+c.right[1]*b+c.left[1]*d+c.bottom[1]*e-(gz||0)*Z*0.9]; }
+var SHOPS=[]; for(var j=0;j<NR;j++) for(var i=0;i<NC;i++){ var k=j*NC+i, ht=58+((k*37)%5)*10; var rf=GEO.shops?GEO.shops[k]:P(i+.5,j+.5,ht); SHOPS.push({k:k,i:i,j:j,roof:rf,win:GEO.shops?[rf[0]+4,rf[1]+48]:P(i+.84,j+.4,ht*.46)}); }
+HOTS.forEach(function(h){ SHOPS[h.k].roof=h.roof; SHOPS[h.k].win=h.win; });
+var HOTK=HOTS.map(function(h){ return h.k; }), HERO=HOT.hero.k, ME=DESK.me;
+// 屋顶的勾：同一栋楼上的两个点（底图楼不够 30 栋时）只画一个；S8 号码牌正下方的勾不画，免得叠在一起
+var NOCHK={}, NOCHK8={};
+SHOPS.forEach(function(s){ SHOPS.forEach(function(o){ if(o.k<s.k&&Math.hypot(o.roof[0]-s.roof[0],o.roof[1]-s.roof[1])<56) NOCHK[s.k]=1; });
+  HOTS.forEach(function(h){ if(HOTK.indexOf(s.k)<0&&Math.hypot(h.roof[0]-s.roof[0],h.roof[1]-88-(s.roof[1]-8))<48) NOCHK8[s.k]=1; }); });
+
+// ---------- 镜头：[开始秒, {s 缩放, 底图上的 (fx,fy) 对到画面的 (cx,cy)}, 用时] ----------
+var FULL={s:1, fx:540, fy:1040, cx:540, cy:1040};
+var CAM=[ [0,{s:1.11,fx:490,fy:1095,cx:540,cy:1150},0],              // 第 0 帧就是封面：办公桌整张在画面里，最上面那栋楼不碰标题。有 Veo 开场时 0–2.55 秒被它盖住，这一行要和 Veo 最后一帧的构图对上
+  [2.2,{s:1.14,fx:490,fy:1100,cx:540,cy:1150},1.2],                        // 叠化时接着 Veo 的推镜往里推
+  [T.s2,{s:1.16,fx:470,fy:1180,cx:540,cy:1180},1.0],                       // 一路往前推、不回拉；左移让出办公桌
+  [5.0,{s:1.2,fx:470,fy:1170,cx:540,cy:1170},1.6],
+  [6.6,{s:1.32,fx:560,fy:1130,cx:540,cy:1150},0.8],
+  [T.s3-0.1,{s:1.6,fx:610,fy:1110,cx:540,cy:1180},0.8],
+  [T.s5-0.1,{s:1.12,fx:540,fy:1200,cx:540,cy:1150},0.8],
+  [T.s6,FULL,1.0],
+  [T.s6+0.7,{s:1,fx:540,fy:960,cx:540,cy:960},1.6],                            // 拉到全图，灯塔顶在画面里
+  [T.s7+0.2,FULL,1.2],
+  [SCAN0+0.4,{s:1.05,fx:540,fy:1060,cx:540,cy:1060},3.6],
+  [LOCK[1],{s:1.14,fx:510,fy:1150,cx:540,cy:1190},1.5],
+  [T.s9+0.4,FULL,1.4],
+  [T.s10+0.6,{s:1.05,fx:470,fy:1080,cx:540,cy:1080},4.4],
+  [T.s11-0.4,{s:1,fx:540,fy:960,cx:540,cy:960},0.9] ];
+function cam(t){
+  var v=CAM[0][1];
+  for(var n=1;n<CAM.length;n++){ if(t<CAM[n][0]) break; var q=eInOut(seg(t,CAM[n][0],CAM[n][0]+CAM[n][2])), w=CAM[n][1];
+    v={s:lerp(v.s,w.s,q),fx:lerp(v.fx,w.fx,q),fy:lerp(v.fy,w.fy,q),cx:lerp(v.cx,w.cx,q),cy:lerp(v.cy,w.cy,q)}; }
+  // 边界保护：底图永远铺满画面，平移过头也不会露出底色（镜头幅度大时最容易露边）
+  return {s:v.s, fx:v.fx, fy:v.fy, cx:clamp(v.cx,1080-(1080-v.fx)*v.s,v.fx*v.s), cy:clamp(v.cy,1920-(1920-v.fy)*v.s,v.fy*v.s)};
+}
+var C=FULL;
+function pj(p){ return [C.cx+(p[0]-C.fx)*C.s, C.cy+(p[1]-C.fy)*C.s]; }
+
+// ---------- 小物件 ----------
+function paper(x,y,r){ return '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(r||0).toFixed(0)+')"><rect x="-8" y="-10" width="16" height="20" rx="1.5" fill="#F4F1EA" stroke="#C9C0B3" stroke-width="1"/>'+
+  '<line x1="-4" y1="-4" x2="4" y2="-4" stroke="#C9C0B3"/><line x1="-4" y1="0" x2="4" y2="0" stroke="#C9C0B3"/><line x1="-4" y1="4" x2="2" y2="4" stroke="#C9C0B3"/></g>'; }
+function sheet(x,y,r,sc){ return '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+r.toFixed(1)+') scale('+sc+')"><rect x="-12" y="-15" width="24" height="30" rx="2" fill="#FBFAF6" stroke="#B9B2A6" stroke-width="1"/>'+
+  '<rect x="-12" y="-15" width="24" height="7" rx="2" fill="#2BB673"/><path d="M-12 -2 H12 M-12 4 H12 M-12 10 H12 M-4 -8 V15 M4 -8 V15" stroke="#C9C2B6" stroke-width="1"/></g>'; }
+function plane(x,y,ang,sc){ return '<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+ang.toFixed(1)+') scale('+(sc||1)+')"><polygon points="12,0 -9,-8 -4,0 -9,8" fill="#fff" stroke="#8C8279" stroke-width="1.2"/><line x1="-4" y1="0" x2="12" y2="0" stroke="#8C8279" stroke-width="1"/></g>'; }
+function arc(a,b,hgt,p){ var q=eInOut(p); return [lerp(a[0],b[0],q), lerp(a[1],b[1],q)-Math.sin(Math.PI*q)*hgt]; }
+function check(x,y,r,op){ return '<g opacity="'+op.toFixed(3)+'"><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="#2BB673"/><path d="M'+(x-r*.45).toFixed(1)+' '+y.toFixed(1)+' l'+(r*.33).toFixed(1)+' '+(r*.36).toFixed(1)+' l'+(r*.6).toFixed(1)+' '+(-r*.7).toFixed(1)+'" stroke="#fff" stroke-width="'+(r*.26).toFixed(1)+'" fill="none" stroke-linecap="round"/></g>'; }
+function textW(s,fs){ var w=0; for(var c=0;c<s.length;c++) w+= /[\x00-\xff]/.test(s[c])?fs*0.58:fs; return w; }
+function tag(x,y,s,bg,fg,fs,op,anchor){
+  fs=fs||26; var w=textW(s,fs)+fs*1.1, h=fs*1.75, x0=Math.max(40,Math.min(900-w,anchor==='l'?x:x-w/2));   // 右边 900 以外留给平台按钮区
+  return '<g opacity="'+(op==null?1:op).toFixed(3)+'"><rect x="'+x0.toFixed(1)+'" y="'+(y-h).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="'+(h/2).toFixed(1)+'" fill="'+bg+'" filter="url(#sh)"/>'+
+    '<text x="'+(x0+w/2).toFixed(1)+'" y="'+(y-h*0.3).toFixed(1)+'" font-size="'+fs+'" font-weight="900" fill="'+fg+'" text-anchor="middle">'+s+'</text></g>';
+}
+function bubbleAt(x,y,s,op,fs){
+  fs=fs||26; var w=textW(s,fs)+fs*1.6, h=fs*2.1, x0=Math.max(40,Math.min(900-w,x-w/2));
+  return '<g opacity="'+op.toFixed(3)+'"><rect x="'+x0.toFixed(1)+'" y="'+(y-h-14).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="'+(h*.38).toFixed(1)+'" fill="#fff" filter="url(#sh)"/>'+
+    '<polygon points="'+(x-11)+','+(y-15)+' '+(x+11)+','+(y-15)+' '+x+','+(y-1)+'" fill="#fff"/>'+
+    '<text x="'+(x0+w/2).toFixed(1)+'" y="'+(y-h/2-14+fs*.36).toFixed(1)+'" font-size="'+fs+'" font-weight="900" fill="#1D2433" text-anchor="middle">'+s+'</text></g>';
+}
+function hhmm(m){ m=((Math.round(m)%1440)+1440)%1440; var h=Math.floor(m/60), mm=m%60; return (h<10?'0':'')+h+':'+(mm<10?'0':'')+mm; }
+
+// ---------- 顺序表：S2 看店顺序（从桌边由近到远，漏掉 HERO）、S7 探照灯顺序 ----------
+var DONE0=[24,25,26,18,19,12,28,29];                        // 封面时已经看完的 8 家
+var CASC=SHOPS.filter(function(s){ return DONE0.indexOf(s.k)<0&&s.k!==HERO; })
+  .sort(function(a,b){ return (Math.pow(a.i+1.1,2)+Math.pow(a.j-4.6,2))-(Math.pow(b.i+1.1,2)+Math.pow(b.j-4.6,2)); }).map(function(s){ return s.k; });
+function offAt(k){ var n=CASC.indexOf(k); return n<0?(DONE0.indexOf(k)>=0?-1:1e9):n<COVER_OFF.length?COVER_OFF[n]:CASC0+(n-COVER_OFF.length)*CASCG; }
+var SCAN=[]; for(j=0;j<NR;j++) for(i=0;i<NC;i++) SCAN.push(j*NC+(j%2?NC-1-i:i));
+function scanAt(k){ return SCAN0+SCAN.indexOf(k)*SCANG; }
+var NEWCOL=[0,1,2,3,4].map(function(j){ return NEW_AT+j*0.16; });       // 新增 5 家店：计数和音效的节拍
+function clockAt(t){ for(var n=1;n<CLK.length;n++) if(t<=CLK[n][0]) return lerp(CLK[n-1][1],CLK[n][1],seg(t,CLK[n-1][0],CLK[n][0])); return CLK[CLK.length-1][1]; }
+
+// ---------- 开场（可选）：Veo 用夜景图生成的推镜，逐帧画进 canvas，OPN.x0–x1 叠化进底图 ----------
+var OPN={fps:24, n:ASSETS.opening, x0:2.55, x1:3.05, push:0.045, cx:540, cy:1150}, OPNF=[];
+for(var oi=0;oi<OPN.n;oi++){ var oim=document.createElement('img'); oim.dataset.seq='1'; oim.src='video/opening/f_'+('00'+oi).slice(-3)+'.jpg'; $('opnF').appendChild(oim); OPNF.push(oim); }
+function drawOpening(t){
+  var cv=$('opn'), o=OPN.n?1-seg(t,OPN.x0,OPN.x1):0, im=OPNF[Math.min(OPN.n-1,Math.max(0,Math.floor(t*OPN.fps+1e-6)))], g;
+  cv.style.opacity=o.toFixed(3); cv.style.display=o>0?'':'none';
+  if(o<=0) return;
+  g=cv.getContext('2d');
+  var k=1+OPN.push*Math.max(0,t-(OPN.n-1)/OPN.fps)+0.28*Math.pow(seg(t,OPN.x0,OPN.x1),2);   // 帧用完后接着推；叠化时加速冲进去，用动势盖过画风落差
+  if(im.complete&&im.naturalWidth) g.drawImage(im,OPN.cx*(1-k),OPN.cy*(1-k),1080*k,1920*k); else g.clearRect(0,0,1080,1920);   // 没加载完就清空，不留上一帧
+}
+
+// ---------- 底图排期：深夜 → 熄灯 → 第二天阴天 → 当晚 → 灯塔擦出来 → 黎明 → 日出 → 白天 → 新增一排店 ----------
+var BG={}; Array.prototype.forEach.call(document.querySelectorAll('#bg3d img[data-k]'),function(im){ BG[im.dataset.k]=im; });
+$('lightoff').style.clipPath='polygon('+GEO.offHouse+')';
+function drawBg3d(t){
+  $('bg3d').style.transform='translate('+C.cx.toFixed(2)+'px,'+C.cy.toFixed(2)+'px) scale('+C.s.toFixed(4)+') translate('+(-C.fx).toFixed(2)+'px,'+(-C.fy).toFixed(2)+'px)';
+  var rise=eBack(seg(t,RISE,RISE+0.9)), tc=GEO.towerClip, top=lerp(tc.hide,tc.top,Math.min(rise,1.04)).toFixed(1);
+  var o={night:1, dim:t<T.s6?seg(t,3.2,6.8):0, overcast:t<T.s6?seg(t,7.3,8.0):1-seg(t,T.s6,T.s6+0.8),
+    towerClip:t>=RISE&&t<IGNITE+0.4?1:0, tower:seg(t,IGNITE,IGNITE+0.3), dawn:seg(t,LAPSE,DAWN), sunrise:seg(t,SUNRISE[0],SUNRISE[1]), day:seg(t,DAY[0],DAY[1]),
+    plus5:seg(t,NEW_AT,NEW_AT+0.7)};
+  for(var k in BG){ BG[k].style.opacity=(o[k]||0).toFixed(3); BG[k].style.display=o[k]>0?'':'none'; }
+  BG.towerClip.style.clipPath='polygon('+tc.x0+'px '+top+'px,'+tc.x1+'px '+top+'px,'+tc.x1+'px '+tc.base+'px,'+tc.x0+'px '+tc.base+'px)';
+  var lo=t<8?seg(t,COVER_OFF[0],COVER_OFF[0]+0.07):0; $('lightoff').style.opacity=lo.toFixed(3); $('lightoff').style.display=lo>0?'':'none';
+}
+
+// ---------- 坐标标尺（ASSETS.showGeo） ----------
+function geoSVG(){
+  var g=GEO.plate, o=[], dot=function(p,c,s,r){ var q=pj(p); q=[Math.max(20,Math.min(1060,q[0])),q[1]]; o.push('<circle cx="'+q[0]+'" cy="'+q[1]+'" r="'+(r||13)+'" fill="'+c+'" opacity=".85"/><text x="'+q[0]+'" y="'+(q[1]+6)+'" font-size="17" font-weight="900" fill="#fff" text-anchor="middle">'+s+'</text>'); };
+  o.push('<polygon points="'+[g.top,g.right,g.bottom,g.left].map(function(p){ return pj(p).join(','); }).join(' ')+'" fill="none" stroke="#00E5FF" stroke-width="3"/>');
+  SHOPS.forEach(function(s){ dot(s.roof,HOTK.indexOf(s.k)>=0?'#F0503C':'#3E6FE0',s.k); });
+  HOTS.forEach(function(h){ dot(h.win,'#F5A623','窗',11); }); dot(DESK.me,'#8A2BE2','人',16); dot(DESK.papers,'#8A2BE2','纸',16); dot(DESK.screen,'#8A2BE2','屏',16); dot(GEO.lantern,'#8A2BE2','灯',18); dot(GEO.plusTag,'#2BB673','签',18);
+  o.push('<polygon points="'+GEO.offHouse.split(',').map(function(q){ var v=q.trim().replace(/px/g,'').split(/\s+/); return pj([+v[0],+v[1]]).join(','); }).join(' ')+'" fill="none" stroke="#FFE600" stroke-width="3"/>');
+  var tc=GEO.towerClip, a=pj([tc.x0,tc.top]), b=pj([tc.x1,tc.base]); o.push('<rect x="'+a[0]+'" y="'+a[1]+'" width="'+(b[0]-a[0])+'" height="'+(b[1]-a[1])+'" fill="none" stroke="#FF00AA" stroke-width="3" stroke-dasharray="10 8"/>');
+  return o.join('');
+}
+
+/* ---------- 世界层 + 标注层 ---------- */
+function render(t){
+  drawOpening(t);
+  C=cam(t); LW=lightAt(t);
+  drawBg3d(t);
+  $('world').setAttribute('transform','translate('+C.cx.toFixed(2)+' '+C.cy.toFixed(2)+') scale('+C.s.toFixed(4)+') translate('+(-C.fx).toFixed(2)+' '+(-C.fy).toFixed(2)+')');
+  $('vig').style.opacity=(0.4*LW.n).toFixed(3);
+
+  var w=[], glow=[], u=[];
+  // ---------- 灯室的光 ----------
+  var lamp=t<IGNITE?0:eOut(seg(t,IGNITE,IGNITE+0.3))*(1-0.65*seg(t,T.s10,T.s10+2));
+  if(lamp>0){ glow.push('<circle cx="'+LAN[0]+'" cy="'+(LAN[1]-6)+'" r="120" fill="url(#gLamp)" opacity="'+lamp.toFixed(3)+'"/>');
+    if(t<IGNITE+0.6) glow.push('<circle cx="'+LAN[0]+'" cy="'+LAN[1]+'" r="'+(60+500*seg(t,IGNITE,IGNITE+0.6)).toFixed(1)+'" fill="url(#gLamp)" opacity="'+(0.8*(1-seg(t,IGNITE,IGNITE+0.6))).toFixed(3)+'"/>'); }
+  // ---------- 屋顶打勾：S8 没问题的 27 家；S9 日报送到 ----------
+  SHOPS.forEach(function(s){
+    var k=s.k; if(NOCHK[k]) return;
+    var ck=t>=CHK8&&HOTK.indexOf(k)<0&&!NOCHK8[k]?fadeIn(t,CHK8+s.i*0.04+s.j*0.06,0.25)*(1-seg(t,T.s9-0.4,T.s9)):0;
+    var ck9=t>=FLY9?fadeIn(t,FLY9+k*0.03+1.3,0.25)*(1-seg(t,T.s10+1,T.s10+1.6)):0;
+    var co=Math.max(ck,ck9); if(co>0) w.push(check(s.roof[0],s.roof[1]-8,12,co));
+  });
+  // 漏看的那家（HERO）：第二天开始冒烟
+  var smoke=t>=T.s3-0.2&&t<T.s6+0.6?fadeIn(t,T.s3-0.2,0.8)*(1-seg(t,T.s6,T.s6+0.6)):0, hero=SHOPS[HERO], q;
+  for(q=0;q<5&&smoke>0;q++){ var ph=((t*0.42+q*0.2)%1), rr=(12+ph*26);
+    w.push('<circle cx="'+(hero.roof[0]+Math.sin(ph*6+q)*7+ph*16).toFixed(1)+'" cy="'+(hero.roof[1]-12-ph*100).toFixed(1)+'" r="'+rr.toFixed(1)+'" fill="rgba(70,72,86,'+(0.36*(1-ph)*smoke).toFixed(3)+')"/>'); }
+  if(smoke>0) w.push('<g opacity="'+smoke.toFixed(3)+'"><circle cx="'+hero.roof[0]+'" cy="'+(hero.roof[1]-8)+'" r="'+(14+1.5*Math.sin(t*5)).toFixed(1)+'" fill="#F0503C"/><text x="'+hero.roof[0]+'" y="'+(hero.roof[1]+1)+'" font-size="19" font-weight="900" fill="#fff" text-anchor="middle">!</text></g>');
+  // 02:40 加班的人趴在桌上睡着：桌边飘 z
+  var sleep=eInOut(seg(t,6.75,7.05))*(1-eInOut(seg(t,7.35,7.7)));
+  if(sleep>0.6) for(q=0;q<3;q++){ var zp=((t*0.9+q/3)%1); w.push('<text x="'+(ME[0]-38+zp*10).toFixed(1)+'" y="'+(ME[1]-62-zp*36).toFixed(1)+'" font-family="var(--en)" font-size="'+(13+q*3)+'" font-weight="900" fill="#C9D2FF" opacity="'+((1-zp)*(sleep-0.6)*2.5).toFixed(3)+'">z</text>'); }
+  // ---------- S2 每看完一家，飞来一张抄好的表 ----------
+  CASC.forEach(function(k){ var a=offAt(k), p=seg(t,a,a+0.55); if(p>0&&p<1){ var pp=arc([SHOPS[k].win[0],SHOPS[k].win[1]],DESK.papers,70,p); w.push(paper(pp[0],pp[1],p*220)); } });
+  // S5 纸飞机一架架飞出
+  if(t>=T.s5&&t<T.s6+0.3) PLANES.forEach(function(pl){ var p=seg(t,pl.at,pl.at+1.1); if(p<=0||p>=1) return;
+    var to=SHOPS[pl.to].roof, a0=[DESK.papers[0],DESK.papers[1]-10], pp=arc(a0,to,120,p), p2=arc(a0,to,120,Math.min(1,p+0.02));
+    w.push(plane(pp[0],pp[1],Math.atan2(p2[1]-pp[1],p2[0]-pp[0])*57.3,1.3)); });
+  // ---------- S7 各家的数据飞回灯塔汇总 → 探照灯一家家看过去 ----------
+  for(var x7=0;x7<EXPORTN;x7++){ var a7=EXPORT0+x7*EXPORTG, p7=seg(t,a7,a7+FLYD); if(p7<=0||p7>=1) continue;
+    var q7=arc(SHOPS[[27,3,10,22,15,8][x7]].roof,LAN,170,p7); w.push(sheet(q7[0],q7[1],-12+p7*24,1.7)); }
+  function beamTo(spot,op,grad){ return '<g opacity="'+op.toFixed(3)+'"><polygon points="'+LAN[0]+','+(LAN[1]-4)+' '+(spot[0]-70).toFixed(1)+','+(spot[1]+14).toFixed(1)+' '+(spot[0]+70).toFixed(1)+','+(spot[1]-10).toFixed(1)+'" fill="url(#'+(grad||'gBeamW')+')"/>'+
+    '<ellipse cx="'+spot[0].toFixed(1)+'" cy="'+spot[1].toFixed(1)+'" rx="96" ry="48" fill="#FFF1C2" opacity=".55" filter="url(#blur8)"/></g>'; }
+  var beamOp=win(t,SCAN0-0.3,scanAt(SCAN[29])+0.5,0.3,0.5);
+  if(beamOp>0){ var sp=t<SCAN0?0:Math.min(29,(t-SCAN0)/SCANG), i0=Math.floor(sp), f=sp-i0, A=SHOPS[SCAN[i0]].roof, B=SHOPS[SCAN[Math.min(29,i0+1)]].roof;
+    glow.push(beamTo([lerp(A[0],B[0],eInOut(f)),lerp(A[1],B[1],eInOut(f))],beamOp)); }
+  var seen7=0, markOp=1-seg(t,LOCK[0]-0.6,LOCK[0]);
+  if(t>=SCAN0&&t<LOCK[0]) SHOPS.forEach(function(s){
+    var a=scanAt(s.k), r=s.roof; if(t<a) return;
+    var p=seg(t,a,a+0.45); seen7++;
+    if(p<1) glow.push('<ellipse cx="'+r[0]+'" cy="'+r[1]+'" rx="'+(30+80*p).toFixed(1)+'" ry="'+(15+40*p).toFixed(1)+'" fill="none" stroke="#FFF1C2" stroke-width="3" opacity="'+(1-p).toFixed(3)+'"/>');
+    w.push('<circle cx="'+r[0].toFixed(1)+'" cy="'+(r[1]-6).toFixed(1)+'" r="6.5" fill="#FFD36B" stroke="#fff" stroke-width="1.5" opacity="'+(markOp*fadeIn(t,a,0.2)).toFixed(3)+'"/>'); });
+  if(t>=LOCK[0]) seen7=30;
+  // ---------- S8 光束锁定三家问题店 ----------
+  var lockOut=1-seg(t,T.s9,T.s9+0.6);
+  if(t>=LOCK[0]-0.1&&lockOut>0) HOTS.forEach(function(h,m){ var g2=eOut(seg(t,LOCK[m],LOCK[m]+0.5)); if(g2<=0) return; var r=h.roof, sp2=66*g2;
+    glow.push('<g opacity="'+(g2*lockOut).toFixed(3)+'"><polygon points="'+LAN[0]+','+(LAN[1]-4)+' '+(r[0]-sp2).toFixed(1)+','+(r[1]+12)+' '+(r[0]+sp2).toFixed(1)+','+(r[1]-8)+'" fill="url(#'+h.g+')"/>'+
+      '<ellipse cx="'+r[0]+'" cy="'+r[1]+'" rx="'+(96*g2).toFixed(1)+'" ry="'+(48*g2).toFixed(1)+'" fill="'+h.c+'" opacity=".6" filter="url(#blur8)"/></g>'); });
+  // ---------- S9 30 架纸飞机从灯室飞向各家 ----------
+  if(t>=FLY9&&t<T.s10) SHOPS.forEach(function(s){ var a=FLY9+s.k*0.03, p=seg(t,a,a+1.3); if(p<=0||p>=1) return;
+    var pp=arc(LAN,s.roof,90,p), p2=arc(LAN,s.roof,90,Math.min(1,p+0.02)); w.push(plane(pp[0],pp[1],Math.atan2(p2[1]-pp[1],p2[0]-pp[0])*57.3,1.15)); });
+  // ---------- S10 灯室连回桌上的电脑 ----------
+  if(t>=PIPE&&t<T.s11){ var lap=DESK.screen, pp2=eInOut(seg(t,PIPE,PIPE+0.8)), o10=1-seg(t,T.s11-0.6,T.s11-0.2), mx=560, my=980;
+    w.push('<path d="M'+LAN[0]+' '+LAN[1]+' Q '+mx+' '+my+' '+lap[0].toFixed(1)+' '+lap[1].toFixed(1)+'" fill="none" stroke="#1D2433" stroke-width="3.5" stroke-dasharray="1" pathLength="1" stroke-dashoffset="'+(1-pp2).toFixed(3)+'" opacity="'+o10.toFixed(3)+'"/>');
+    if(pp2>=1) for(var dd=0;dd<3;dd++){ var f2=((t*0.55+dd/3)%1), x3=(1-f2)*(1-f2)*LAN[0]+2*(1-f2)*f2*mx+f2*f2*lap[0], y3=(1-f2)*(1-f2)*LAN[1]+2*(1-f2)*f2*my+f2*f2*lap[1];
+      w.push('<rect x="'+(x3-9).toFixed(1)+'" y="'+(y3-11).toFixed(1)+'" width="18" height="22" rx="3" fill="#fff" stroke="#2BB673" stroke-width="2.5" opacity="'+o10.toFixed(3)+'"/>');
+      if(f2>0.85) glow.push('<circle cx="'+lap[0].toFixed(1)+'" cy="'+lap[1].toFixed(1)+'" r="'+(26+30*(f2-0.85)/0.15).toFixed(1)+'" fill="url(#gLamp)" opacity="'+(o10*(1-(f2-0.85)/0.15)).toFixed(3)+'"/>'); } }
+  $('world').innerHTML=w.join('')+'<g style="mix-blend-mode:screen">'+glow.join('')+'</g>';
+
+  // ---------- 标注层 ----------
+  // S2 结尾：指出漏看的那家
+  if(t>=6.7&&t<T.s3+0.2){ var hw=pj(hero.win); u.push(tag(hw[0],hw[1]-70,CONTENT.miss,'#F5A623','#1D2433',30,win(t,6.75,T.s3+0.2,0.3,0.4))); }
+  // S3 后果一层层升起 + 客户追问
+  if(t>=T.s3&&t<T.s5){ var hr=pj(hero.roof), oc=1-seg(t,T.s5-0.3,T.s5);
+    CONTENT.effects.map(function(x,m){ return m?[x,'#fff','#1D2433']:[x,'#F0503C','#fff']; }).forEach(function(c,m){ var o2=fadeIn(t,CHT[m],0.3)*oc; if(o2<=0) return; var y=hr[1]-86-m*86+(1-o2)*16;
+      u.push(tag(hr[0]+70,y,c[0],c[1],c[2],34,o2)); if(m) u.push('<line x1="'+(hr[0]+70)+'" y1="'+(y+4)+'" x2="'+(hr[0]+70)+'" y2="'+(y+26)+'" stroke="#1D2433" stroke-width="3" stroke-dasharray="4 5" opacity="'+o2.toFixed(3)+'"/>'); });
+    var bo=fadeIn(t,BOSS,0.35)*oc; if(bo>0) u.push(bubbleAt(540,hr[1]-86-3*86-20+(1-bo)*20,CONTENT.boss,bo,40)); }
+  // S5 各家冒出催促消息
+  if(t>=T.s5&&t<T.s6+0.6) NAGS.forEach(function(b,m){ var o5=fadeIn(t,b[1],0.3)*(1-seg(t,T.s6,T.s6+0.5)); if(o5<=0) return; var r=pj(SHOPS[b[0]].roof); u.push(bubbleAt(r[0],r[1]-20-(1-o5)*12,CONTENT.nags[m],o5,28)); });
+  // S8 号码牌
+  if(t>=BADGE&&t<T.s9+0.5) HOTS.forEach(function(h,m){ var o8=fadeIn(t,BADGE+m*0.2,0.3)*(1-seg(t,T.s9,T.s9+0.5)); var r=pj(h.roof), y=r[1]-96+(1-o8)*14;
+    u.push('<g opacity="'+o8.toFixed(3)+'"><line x1="'+r[0]+'" y1="'+(r[1]-10)+'" x2="'+r[0]+'" y2="'+(y+28)+'" stroke="#fff" stroke-width="3"/><circle cx="'+r[0]+'" cy="'+y+'" r="28" fill="#fff"/><text x="'+r[0]+'" y="'+(y+11)+'" font-family="var(--en)" font-size="32" font-weight="900" fill="'+h.c+'" text-anchor="middle">'+h.n+'</text></g>'); });
+  // 人点确认时头顶一个勾
+  [PRESS8,PRESS9].forEach(function(a){ var oc2=win(t,a+0.05,a+1.4,0.2,0.4); if(oc2>0){ var hp=pj([ME[0],ME[1]-62]); u.push(check(hp[0],hp[1]-(1-oc2)*10,16,oc2)); } });
+  // S11 标签
+  if(t>=NEW_AT+0.9){ var nc=pj(GEO.plusTag); u.push(tag(nc[0],nc[1]-10,CONTENT.plus,'#2BB673','#fff',32,fadeIn(t,NEW_AT+0.9,0.3))); }
+  if(ASSETS.showGeo) u.push(geoSVG());
+  $('ui').innerHTML=u.join('');
+
+  renderHud(t, seen7);
+}
+
+/* ---------- 界面层：封面、时钟、字幕、清单 ---------- */
+var TNOW=0;
+function capShow(id,a,b){ var el=$(id), op=fadeIn(TNOW,a,0.4)*(1-seg(TNOW,b-0.3,b)); el.style.opacity=op; el.style.transform='translateY('+lerp(18,0,fadeIn(TNOW,a,0.4))+'px)'; el.style.display=op>0?'':'none'; }
+function pl(id,y,op,dx,sc){ var el=$(id); el.style.opacity=op.toFixed(3); el.style.display=op>0?'':'none'; el.style.transform='translate('+(dx||0)+'px,'+y.toFixed(1)+'px) scale('+(sc||1)+')'; }
+function renderHud(t, seen7){
+  TNOW=t;
+  // 封面
+  var cv=eInOut(seg(t,T.s2-0.35,T.s2+0.1)); $('cover').style.opacity=1-cv; $('cover').style.transform='translateY('+(-60*cv)+'px)'; $('cover').style.display=cv>=1?'none':'';
+  // 大钟：封面时间；S6 快进到第二天早上
+  var m=clockAt(t), bc=$('bigclk'), colon=(Math.floor(t*2)%2)?'<i style="opacity:.35">:</i>':'<i>:</i>', bo;
+  bc.innerHTML=hhmm(m).replace(':',colon);
+  if(t<T.s2+0.2){ bo=1-cv; bc.style.top='276px'; var fl=t>=1.5&&t<1.8?Math.sin(Math.PI*seg(t,1.5,1.8)):0; bc.style.transform='translateY('+(-60*cv-10*fl).toFixed(1)+'px) scale('+(1+0.03*fl).toFixed(3)+')'; }
+  else { bo=win(t,T.s6+0.5,T.s7+0.2,0.4,0.4); bc.style.top='520px'; bc.style.transform='scale(.62)'; }
+  bc.style.opacity=bo; bc.style.display=bo>0?'':'none';
+  // 小时钟：S2–S10
+  var co=win(t,T.s2+0.2,T.s11-0.3,0.4,0.4)*(1-win(t,T.s6-0.2,T.s7+0.2,0.3,0.4)), mm=((m%1440)+1440)%1440, night=mm>=1200||mm<360, ck=$('clk');
+  ck.style.opacity=co; ck.style.display=co>0?'':'none'; ck.className=(LW.g+LW.d>0.5)?'dk':'';
+  ck.children[0].style.background=night?'#C9D2FF':'#FFC24A'; ck.children[0].style.boxShadow=night?'inset -7px -4px 0 0 #6D78B8':'0 0 12px #FFC24A';
+  ck.children[1].innerHTML=(t>=7.3&&t<T.s5?'<small>'+CONTENT.clock.nextDay+' </small>':t>=T.s6&&t<LAPSE+0.4?'<small>'+CONTENT.clock.tonight+' </small>':'')+hhmm(m);
+  // 计数：S2人一家家看；S7 系统扫一遍
+  var seen=DONE0.length+CASC.filter(function(k){ return t>=offAt(k)+0.1; }).length, c2=win(t,T.s2+0.6,T.s3,0.3,0.3), c7=win(t,SCAN0,T.s8,0.3,0.3), cn=$('cnt'), ct=CONTENT.count, cop=0;
+  if(c2>0){ cn.innerHTML=ct.before+' <b>'+seen+'</b> '+ct.after; cop=c2; cn.style.top='532px'; }
+  else if(c7>0){ cn.innerHTML=(t>=OK7?'<em>✓</em>':'')+ct.before+' <b>'+seen7+'</b> '+ct.after; cop=c7; cn.style.top='600px'; }
+  cn.style.opacity=cop; cn.style.display=cop>0?'':'none';
+  // 字幕
+  capShow('c2',T.s2+0.1,T.s3); capShow('c3',T.s3+0.05,T.s5); capShow('c5',T.s5+0.05,T.s6);
+  capShow('c6',T.s6+0.5,T.s7); capShow('c7',T.s7+0.05,T.s8); capShow('c8',T.s8+0.05,T.s9); capShow('c9',T.s9+0.05,T.s10-0.7); capShow('c10',T.s10+0.05,T.s11-0.2);
+  var e=fadeIn(t,T.s11+0.3,0.6); $('end').style.opacity=e; $('end').style.transform='translateY('+lerp(24,0,e)+'px)';
+  // 算账：新店每落地一家，数字往上数一格；数满变绿、停在 end.to（和标签、配乐解决和弦同一拍）
+  var got=NEWCOL.filter(function(c){ return t>=c+0.3; }).length, nb=Math.max.apply(null,NEWCOL.map(function(c){ var a=c+0.3; return t>=a&&t<a+0.22?Math.sin(Math.PI*seg(t,a,a+0.22)):0; })), done=t>=NEW_AT+1.0;
+  var nv=$('n35v'); nv.textContent=done?CONTENT.end.to:CONTENT.end.from+got; nv.style.color=done?'#2BB673':'#1D2433';
+  nv.style.transform='scale('+(1+0.2*nb+(done?0.12*Math.sin(Math.PI*seg(t,NEW_AT+1.0,NEW_AT+1.3)):0)).toFixed(3)+')';
+  $('n35').style.opacity=fadeIn(t,T.s11+0.7,0.35).toFixed(3);
+  $('disc').style.opacity=t>=T.s7&&t<T.s11-0.2?win(t,T.s7,T.s11-0.2,0.4,0.4):0; $('disc').className=(LW.g+LW.d>0.5)?'disc':'disc lt';
+  // S7 平台口径对齐
+  pl('stk7',0,win(t,STK7,T.s8+0.8,0.35,0.3),lerp(-20,0,fadeIn(t,STK7,0.35)));
+  // S8 排名：先按原顺序出现，再按轻重重排
+  var sp=eInOut(seg(t,SORT,SORT+0.8)), ro=1-seg(t,T.s9-0.3,T.s9);
+  CONTENT.risks.forEach(function(r,i){ pl('r'+i,lerp(i,GEO.hot[r.house].n-1,sp)*72,fadeIn(t,RANK+i*0.2,0.3)*ro,lerp(-20,0,fadeIn(t,RANK+i*0.2,0.3))); });
+  var b8=$('b8'); b8.className='pl '+(t>=PRESS8?'ok':'btn'); b8.innerHTML=t>=PRESS8?'<em>✓</em>'+CONTENT.confirmRisk[1]:CONTENT.confirmRisk[0];
+  pl('b8',3*72+10,fadeIn(t,BTN8,0.3)*ro,0,t>=PRESS8&&t<PRESS8+0.12?.95:1);
+  // S9 日报 → 待办
+  var r9=1-seg(t,TODO9-0.4,TODO9);
+  pl('p9a',0,fadeIn(t,T.s9+0.2,0.3)*r9); pl('p9b',72,fadeIn(t,T.s9+0.4,0.3)*r9); pl('p9c',136,fadeIn(t,T.s9+0.55,0.3)*r9); pl('p9d',200,fadeIn(t,T.s9+0.7,0.3)*r9);
+  var b9=$('b9'); b9.className='pl '+(t>=PRESS9?'ok':'btn'); b9.innerHTML=t>=PRESS9?'<em>✓</em>'+CONTENT.reports.confirm[1]:CONTENT.reports.confirm[0];
+  pl('b9',270,fadeIn(t,T.s9+0.95,0.3)*r9,0,t>=PRESS9&&t<PRESS9+0.12?.95:1);
+  // 光标从右下滑进来，点一下「确认」再离开：发出去之前，是人点的头
+  var cu=[[PRESS8,222,530+3*72+10+34],[PRESS9,222,530+270+34]].filter(function(c){ return t>=c[0]-0.75&&t<c[0]+0.8; })[0], ce=$('cur');
+  if(cu){ var pa=cu[0], mv=eInOut(seg(t,pa-0.75,pa-0.1)), lv=seg(t,pa+0.3,pa+0.8), tap=t>=pa-0.08&&t<pa+0.12?Math.sin(Math.PI*seg(t,pa-0.08,pa+0.12)):0, rp=seg(t,pa,pa+0.45);
+    ce.style.display='block'; ce.style.opacity=(fadeIn(t,pa-0.75,0.2)*(1-lv)).toFixed(3);
+    ce.style.transform='translate('+(lerp(cu[1]+190,cu[1],mv)+40*lv-4).toFixed(1)+'px,'+(lerp(cu[2]+150,cu[2],mv)+60*lv-2).toFixed(1)+'px)';
+    ce.children[0].style.transform='scale('+(1-0.14*tap).toFixed(3)+')';
+    ce.children[1].style.opacity=rp>0&&rp<1?(0.9*(1-rp)).toFixed(3):0; ce.children[1].style.transform='scale('+(0.4+0.9*rp).toFixed(3)+')'; }
+  else ce.style.display='none';
+  var t9=1-seg(t,T.s10-0.3,T.s10);
+  pl('t9a',0,fadeIn(t,TODO9,0.3)*t9); pl('t9b',72,fadeIn(t,TODO9+0.25,0.3)*t9); pl('t9c',136,fadeIn(t,TODO9+0.45,0.3)*t9); pl('t9d',200,fadeIn(t,TODO9+0.65,0.3)*t9);
+  // S10 留痕
+  var lo2=1-seg(t,T.s11-0.6,T.s11-0.2);
+  // 留痕出齐后依次扫一道光（SWEEP），别让画面静止 3 秒
+  [0,1,2,3].forEach(function(i){ var a=i<3?LOG[i]:PIPE+0.7, sp2=seg(t,SWEEP+i*0.35,SWEEP+i*0.35+0.6), el=$('l'+(i+1));
+    pl('l'+(i+1),i<3?i*76:3*76+12,fadeIn(t,a,0.3)*lo2,lerp(-20,0,fadeIn(t,a,0.3)),1+0.025*Math.sin(Math.PI*sp2));
+    el.style.setProperty('--sx',(110-120*sp2).toFixed(1)+'%'); el.style.setProperty('--so',sp2>0&&sp2<1?'1':'0'); });
+  // 封面：剩余家数跟着熄灯跳动
+  var left=CONTENT.cover.left-COVER_OFF.filter(function(a){ return t>=a+0.1; }).length, bump=Math.max(0,...COVER_OFF.map(function(a){ return t>=a+0.1&&t<a+0.4?Math.sin(Math.PI*seg(t,a+0.1,a+0.4)):0; }));
+  $('left22').textContent=left+CONTENT.cover.unit; $('left22').style.display='inline-block'; $('left22').style.transform='scale('+(1+0.32*bump).toFixed(3)+')'; $('left22').style.color=bump>0.05?'#FF6A4D':'';   // 熄灯那一帧：数字跳大、变红，把视线从大钟拉过来
+}
+
+/* ---------- 音效：只给关键节点，音量偏小；时间从时间区推出 ---------- */
+function cues(){
+  var c=[], n;
+  c.push([0.05,'flip',0.42],[1.5,'flip',0.42],[T.s2-0.3,'whoosh',0.24]);
+  CASC.forEach(function(k,i){ if(i>=COVER_OFF.length&&i%3===0) c.push([offAt(k),'key',0.13]); });
+  c.push([6.75,'pluck0',0.28]);
+  c.push([T.s3-0.2,'whoosh',0.26]); CHT.forEach(function(a){ c.push([a,'knock',0.3]); }); c.push([BOSS,'knock',0.4]); 
+  c.push([T.s5-0.1,'whoosh',0.22]); NAGS.forEach(function(b,i){ c.push([b[1],'knock',i%2?0.22:0.28]); });
+  c.push([LEAVE,'whoosh',0.2],[RISE,'riser',0.34],[IGNITE,'impact',0.36],[IGNITE+0.05,'ding',0.34],[LAPSE,'whoosh',0.26],[DAWN,'bell',0.42]);
+  c.push([EXPORT0,'whoosh',0.26]); for(n=0;n<30;n+=6) c.push([scanAt(SCAN[n]),'pluck'+((n/6)%8),0.2]);
+  c.push([OK7,'success',0.34],[STK7,'ding',0.22]);
+  LOCK.forEach(function(a){ c.push([a,'whoosh',0.18]); }); c.push([BADGE,'pop',0.22],[SORT,'whoosh',0.18],[PRESS8,'pop',0.26],[PRESS8+0.1,'success',0.3]);
+  c.push([PRESS9,'pop',0.26],[FLY9+0.05,'whoosh',0.32],[FLY9+2.1,'success',0.34],[TODO9,'pop',0.2]);
+  LOG.forEach(function(a,i){ c.push([a,'pluck'+(i+2),0.2]); }); c.push([PIPE,'whoosh',0.18]);
+  c.push([T.s11-0.4,'whoosh',0.26],[T.s11+0.3,'impact',0.24]); NEWCOL.forEach(function(nc,i){ c.push([nc+0.12,'pluck'+(i+3),0.2]); }); c.push([NEW_AT+0.9,'pop',0.22]);
+  c.push([NEW_AT+1.0,'bell',0.3]);                                         // 新店标签落地，和配乐的解决和弦一起
+  if(ASSETS.aiAudio){ // 旁白说话时音效让一让；熄灯那一声不让：手机外放也要听得见
+  c=c.map(function(x){ var talk=VO.some(function(v){ return x[0]>=v[0]-0.1&&x[0]<=v[0]+v[2]+0.1; }); return talk?[x[0],x[1],+(x[2]*0.6).toFixed(3)]:x; });   // 旁白在说话时，音效让一让
+    VO.forEach(function(v){ c.push([v[0],v[1],1.0]); });
+  }
+  COVER_OFF.forEach(function(a){ c.push([a,'key',0.34]); });  // 熄灯的咔哒声
+  return c;
+}
+
+Film.mount({
+  duration:T.end,
+  scenes:[['S1','封面：还剩几家没看','s1','s2'],['S2','一家家看','s2','s3'],['S3','漏看一家','s3','s5'],['S5','消息一条条来','s5','s6'],['S6','灯塔升起','s6','s7'],
+    ['S7','扫一遍 30 家','s7','s8'],['S8','照出问题店','s8','s9'],['S9','日报待办一起出','s9','s10'],['S10','一块看板 + 留痕','s10','s11'],['S11','落版','s11','end']]
+    .map(function(x){ return {id:x[0], name:x[1], start:T[x[2]], end:T[x[3]]}; }),
+  measure:function(){}, render:render, cues:cues,
+  beds:ASSETS.aiAudio?[['music_ai',0,T.end,0.4]]:[['night',0,7.4,0.35],['night',T.s6,LAPSE+1.3,0.3]],
+  music:ASSETS.aiAudio?null:{style:'dawn', hit:NEW_AT+0.9, intro:[0,3], build:[3,T.s5], verse:[T.s5,T.s6], drop:[LAPSE,T.s10], 'break':[T.s10,T.s11], end:[T.s11,T.end], total:T.end, gain:0.5}
+});
+</script>
+</body>
+</html>
