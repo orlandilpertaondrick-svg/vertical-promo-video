@@ -36,18 +36,18 @@
 ## 4 动手步骤
 
 ```bash
-python3 -I ~/.claude/skills/vertical-promo-video/scripts/new_project.py <项目文件夹> --from=town
+python3 -I ~/.claude/skills/vertical-promo-video/scripts/new_project.py "<项目文件夹>" --from town
 ```
 
 新项目直接能渲染（自带底图、合成配乐、没有旁白）。`film.html` 开头五个区，按顺序改：
 
-1. **内容区 `CONTENT`**：所有上屏文字都在这里；页面 HTML 里没有文案。主字幕 84px，一行 ≤11 个汉字
+1. **内容区 `CONTENT`**：所有上屏文字都在这里；页面 HTML 里没有文案。主字幕 84px，一行 ≤11 个汉字。条数是和动画对好的，换文字不换条数：`risks` 3 条（`house` 是 hero / second / amber 各一）、`reports.lines` 3 行、`todos.lines` 3 行、`effects` 3 条、`log` 3 条、`nags` 5 条。条数不对，`check.py` 会直接报是哪一项；真要增减，把代码里对应的时间表（`NAGS`、`LOG`……）一起改
 2. **素材开关 `ASSETS`**：`opening`（AI 开场视频的帧数）、`showGeo`（坐标标尺）、`aiAudio`（AI 配乐 + 旁白）
-3. **底图坐标 `GEO`**：同一座镇不用动。换了底图：打开 `showGeo`，用 `check.py --times=1,22,55` 截图对照，屋顶编号、桌子三点、灯室、灯塔擦出框、熄灯轮廓都要落在对的地方；要精确数字时用 `tools/plates.py grid` 出坐标格。出片前关掉
-4. **时间区**：`T` 镜头起止 → 各段时间点 → `CLK` 画面里的时钟 → `VO` 旁白表。音效、配乐段落都从这些数推出
+3. **底图坐标 `GEO`**：同一座镇不用动。换了底图：打开 `showGeo`，用 `check.py --times=1,22,55` 截图对照，屋顶编号、桌子三点、灯室、灯塔擦出框都要落在对的地方；要精确数字时用 `tools/plates.py grid` 出坐标格。出片前关掉
+4. **时间区**：`T` 镜头起止 → 各段时间点 → `CLK` 画面里的时钟 → `VO` 旁白表。除开场几秒外都写成「某镜起点 + 几秒」（`T.s8+5.4`），所以改 `T` 里一个数，这一镜的动作、音效、时钟、旁白一起挪；把一镜改短了，动作先后乱掉或超出这一镜，页面会报错并指出是哪几个
 5. 动效代码：一般不动
 
-总数 30 来自 `GEO.shops` 的 30 个屋顶点（6×5 网格顺序：后排到前排 5 排，每排从左到右 6 栋）。底图里的楼不成整齐网格就逐栋量；楼不够 30 栋时，宽楼上放两个点。对象数量不是 30 时，画面文案写大数（「几百个工地」），计数条仍按 30 走，或改 `NC`/`NR` 和底图。
+总数 30 来自 `GEO.shops` 的 30 个屋顶点（6×5 网格顺序：后排到前排 5 排，每排从左到右 6 栋）。底图里的楼不成整齐网格就逐栋量；楼不够 30 栋时，宽楼上放两个点。对象数量不是 30 时，画面文案写大数（「几百个工地」），计数条仍按 30 走。真要改总数：`GEO.shops` 换成新的 NC×NR 个点 → 改 `NC`/`NR` → `GEO.hot` 三家的 `k`、`DONE0`、`PLANES`、`NAGS`、`EXPORT` 里的编号都要小于总数（从 0 数起）→ `CONTENT` 和旁白里写着「30」的句子手工改。计数条、「还剩几家」会自己算；编号越界、点数不够会报错。
 
 每改一轮：`check.py` → 看总览图 → `render.py`。
 
@@ -70,10 +70,10 @@ python3 -I ~/.claude/skills/vertical-promo-video/scripts/new_project.py <项目�
 | `town_dawn.jpg` / `town_sunrise.jpg` | day | 蓝调黎明 / 日出 | `check` |
 | `town_day_plus5.jpg` | day | 底盘边上只加一排 5 栋新店 | `lock`（以 day 为底） |
 
-每张生成后跑一次 `tools/plates.py`（只依赖 Pillow）：
+每张生成后跑一次 `tools/plates.py`（只依赖 Pillow，安装见 README「依赖」）：
 
 - `check 原图 新图`：量楼有没有错位，dx、dy 都是 0 才能叠化。样例 8 张全部是 0。不是 0 就重新生成；`--fix 输出` 能平移缩放对回去，但边上会缺一条，只在差 1–2 像素时用
-- `lock 原图 加了东西的图 输出`：按两张图的像素差自动找出改动的地方（加灯塔就是灯塔那一块），只留下它，其余像素换回原图；会打印改动区域。灯塔擦出来、新店长出来时别处不会闪。改动区域比你加的东西大很多，说明模型动了别处，重新生成
+- `lock 原图 加了东西的图 输出`：按两张图的像素差自动找出改动的地方（加灯塔就是灯塔那一块），只留下它，其余部分换回原图；会打印改动区域。灯塔擦出来、新店长出来时别处看不出变化（输出存 `.png` 才逐像素一致，`.jpg` 有细微压缩误差）。改动区域比你加的东西大很多，说明模型动了别处，重新生成
 - `grid 图 x0,y0,x1,y1`：把图上一块放大 2 倍、画 25/50 像素的坐标格（`out/grid.jpg`），量 `GEO` 用；坐标都是 1080×1920 底图上的像素
 
 两张带灯塔的图（night_tower、day）各自生成，塔要在同一个位置：生成 day 那张时紧接在 night_tower 后面，提示词里说「和最近这张图里的灯塔一样」；做完用 `grid` 看两张图的塔顶坐标是否相同。
@@ -100,6 +100,8 @@ python3 -I ~/.claude/skills/vertical-promo-video/scripts/new_project.py <项目�
 
 > …identical. Add only one new short row of **5 small new shops** on a new extension of the same thick honey-sand stone base plate at the **front-right edge**, same miniature clay style, fresh brighter colours so they read as new. Everything else unchanged.
 
+提示词里要了「同样厚的底盘」，模型也常常只画一块薄板；新店颜色也容易太鲜艳，像贴上去的。样例的处理是降低这一排的饱和度、稍微偏暖，让它和镇上的楼是一套颜色。
+
 模型常常画不满 30 栋（样例只有 29 栋）。不用重出：在一栋宽楼上放两个点（见第 4 节），片子会自动只画一个勾。
 
 样例里返工过的三处：
@@ -108,9 +110,11 @@ python3 -I ~/.claude/skills/vertical-promo-video/scripts/new_project.py <项目�
 2. 白天、阴天用深色字，要写 `very light pale sky, kept empty for dark text`
 3. 漏看的那家要在熄灯图里点名（`Only ONE building is still lit: the teal-roofed rounded corner shop in the very centre`），`GEO.hot.hero` 就量这一栋；S3 的推镜（`CAM` 里 `T.s3` 那一行的 `fx`/`fy`）对准它
 
-**量坐标**（`GEO`）：`shops` 30 个屋顶 · `desk` 的人、纸堆、电脑三个点 · `lantern` 灯室 · `towerClip` 灯塔擦出的矩形 · `hot` 三家问题店的屋顶和门面 · `offHouse` 封面后第一家看完的店的轮廓（S2 顺序表 `CASC` 的第一个，打开 `showGeo` 会标黄框）· `plusTag` 新店标签。
+**量坐标**（`GEO`）：`shops` 30 个屋顶 · `desk` 的人、纸堆、电脑三个点 · `lantern` 灯室 · `towerClip` 灯塔擦出的矩形 · `hot` 三家问题店的屋顶和门面· `plusTag` 新店标签。
 
-**AI 开场视频（可选）**：用图生视频模型（实际用的是 Gemini 的「制作视频」，即 Veo）上传夜景图。写清第几秒哪栋楼熄灯、`buildings stay perfectly stable: no morphing, no new objects, no camera shake`。拿到后抽成 24fps 帧序列 `video/opening/f_000.jpg…`（`ffmpeg -i 开场.mp4 -vf fps=24 -q:v 2 -start_number 0 video/opening/f_%03d.jpg`；不加 `-start_number 0` 会从 001 开始），`ASSETS.opening` 填帧数，不用开场视频就保持 0；逐帧看一遍，有闪灯的帧用前一帧替换，`COVER_OFF` 对准真实熄灯的那一帧。
+**「看完一家熄一家」不用另外量坐标**：代码把熄灯图盖在夜景图上，每看完一家，就在那家屋顶点周围露出一个柔边椭圆。所以两张图必须 dx、dy 都是 0；熄灯图里窗户要真的暗下来，不能只是整张调暗，不然看着像楼烧黑了、窗还亮着。
+
+**AI 开场视频（可选）**：用图生视频模型（实际用的是 Gemini 的「制作视频」，即 Veo）上传夜景图。写清第几秒哪栋楼熄灯、`buildings stay perfectly stable: no morphing, no new objects, no camera shake`。拿到后抽成 24fps 帧序列 `video/opening/f_000.jpg…`（先 `mkdir -p video/opening`，再 `ffmpeg -i 开场.mp4 -t 3.2 -vf fps=24 -q:v 2 -start_number 0 video/opening/f_%03d.jpg`；片子只用到前 3 秒左右，之后叠化到底图，熄灯动作要排在 2.5 秒之前；不加 `-start_number 0` 会从 001 开始），`ASSETS.opening` 填帧数，不用开场视频就保持 0；逐帧看一遍，有闪灯的帧用前一帧替换，`COVER_OFF` 对准真实熄灯的那一帧。
 
 样例底图由 2K 原图缩到 1080×1920，可随本仓库自由使用；当大图海报用时分辨率不够。
 
@@ -120,12 +124,20 @@ python3 -I ~/.claude/skills/vertical-promo-video/scripts/new_project.py <项目�
   - A 深夜：`minimalist modern corporate tension, late-night office, A minor, 92 BPM, deep muted synth bass pulse, subtle mechanical clock ticking, sparse low felt piano, no drums, no vocals`
   - B 天亮：`uplifting modern minimalist tech, dawn to bright morning, C major, 108 BPM, warm marimba and soft plucked strings, gentle kick, builds gradually, no vocals`
   - C 收尾：`warm resolving indie-corporate outro, C major, 108 BPM, Rhodes chords, airy pad, building to a bright major-chord resolution with a chime tail, no vocals`
+  - 三段在成片里各用多长（按样例时间轴，不算截取起点）：A 约 18 秒、B 约 28 秒、C 约 14 秒，生成时要比这长。换段时间从 `film.html` 的 `LAPSE`、`T.s10` 读，改了时间轴不用再抄一遍；原文件不够长，脚本会报缺多少
   - 三段要**交叉淡化 + 响度对齐**（差 3dB 听感就是「突然很响、换了首歌」）；C 段的解决和弦对准新店落地
 - **旁白稿**：`mix_ai_music.py --script` 从 `VO` 表打印。写法：短句、口语、一句一个意思；拆掉四字词连排和对称句（「不登后台，不换表格」一听就是广告腔）；列举时加「还有」「再」打破报菜名节奏
 - **旁白生成**：用支持风格描述的语音模型（实际用的是 Google AI Studio 的语音生成，男声），风格描述：
   > Relaxed, conversational Mandarin Chinese, like a man in his early 30s who runs **a chain of retail stores**, chatting with a peer over tea, not reading a script, not announcing. Natural uneven rhythm: speeds up a little on familiar details, slows down and drops slightly in volume at the end of a thought. Warm, a hint of a knowing smile on the pain points, plain and sincere on the last two lines. No hype, no broadcast tone, no exaggerated emphasis.
 - 同一稿生成 2–3 条，让另一个模型盲听排序，只重录最假的几句；补录用同一音色和描述，补齐响度
 - 切点用 `--segments=` 实测，**不要用模型听出来的秒数**（误差 0.2–0.4 秒，还报过超出文件长度的时间）
+- **拼起来（六步，都在项目根目录运行）**：
+  1. `python3 -I tools/mix_ai_music.py --script` 打印旁白稿，拿去生成语音
+  2. `mkdir -p audio_ai`，把配乐、旁白原文件放进去
+  3. `python3 -I tools/mix_ai_music.py --segments=文件名` 列出每段起止，填进脚本开头的 `VO_SRC`：`(文件, [(起, 止), …], 提速, 补音量 dB)`，后两项可省
+  4. 每句的时长（起止相减，多段相加，再除以提速）填回 `film.html` 的 `VO` 表；配乐填 `MUSIC`：`(文件, 从原曲第几秒截起, 补音量 dB)`
+  5. `python3 -I tools/mix_ai_music.py` 生成 `audio/music_ai.wav` 和逐句旁白；缺文件、时长对不上、切点超出文件，会一次列全再停下
+  6. `ASSETS.aiAudio` 改成 `true`，再质检、导出
 - 不用 AI 声音时：程序合成的 `dawn` 配乐 + 音效，也是完整成片
 
 ## 7 这条片子换来的规则

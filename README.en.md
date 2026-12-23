@@ -47,9 +47,19 @@ Before export, `tools/check.py` runs QA: an error scan with sequential and rando
 
 ## Requirements
 
-- Python 3.9+ (standard library only; `check.py` also needs [Pillow](https://pypi.org/project/pillow/))
+- Python 3.9+ (standard library only; `check.py` and the town example's `plates.py` also need [Pillow](https://pypi.org/project/pillow/))
 - Google Chrome (set the `WX_CHROME` environment variable if it isn't found)
-- ffmpeg / ffprobe
+- ffmpeg / ffprobe (on your PATH)
+
+Check that everything is there (no error means you're ready):
+
+```bash
+python3 -I -c "import PIL; print('Pillow', PIL.__version__)" && ffmpeg -version | head -1
+```
+
+If PIL is missing, run `python3 -m pip install pillow`. If it is still missing after that, it was probably installed into your user directory, which `-I` ignores: run `check.py` and `plates.py` without `-I`.
+
+Used on Linux and macOS; Windows has compatibility code but has not been tested.
 
 ## Install
 
@@ -66,8 +76,10 @@ Then tell Claude Code something like "make an acquisition video for the X indust
 ## Manual use
 
 ```bash
-# New project: --from=jiance (default, UI cards) or --from=town (miniature town)
-python3 -I ~/.claude/skills/vertical-promo-video/scripts/new_project.py ~/my-video --from=town
+# New project: --from jiance (default, UI cards) or --from town (miniature town)
+# --lang en gives you the English script template and example script (on-screen captions stay Chinese)
+# Installed elsewhere: cd into this repository, then python3 -I scripts/new_project.py ~/my-video --from town --lang en
+python3 -I ~/.claude/skills/vertical-promo-video/scripts/new_project.py ~/my-video --from town --lang en
 
 cd ~/my-video
 python3 -I tools/check.py      # QA + shot overview out/质检/总览.png
@@ -76,7 +88,7 @@ python3 -I tools/render.py     # export out/成片.mp4 + out/成片_封面.png (
 
 Open the project's `film.html` in a browser to preview; drag the bar at the bottom to scrub, or add `#12.5` to the URL to jump to 12.5 s.
 
-The town example switches to another industry by editing only the `CONTENT` block at the top of `film.html`. For a different setting (construction sites, warehouses…), regenerate the plates with AI following `references/style-town.md` (the example's 8 plates were made that way), then check drift and measure coordinates with `tools/plates.py`.
+The town example switches to another industry by editing only the `CONTENT` block at the top of `film.html`. For a different setting (construction sites, warehouses…), regenerate the plates with AI following [`en/references/style-town.md`](en/references/style-town.md) (the example's 8 plates were made that way), then check drift and measure coordinates with `tools/plates.py`.
 
 ## Layout
 
@@ -90,7 +102,7 @@ starter/audio/ fonts/    Synthesized SFX · fonts (Noto Sans SC, Inter)
 scripts/new_project.py   Create a project
 examples/jiance/         UI-cards example: film.html + script + cover
 examples/town/           Miniature-town example: film.html + 8 plates + plate tools + AI music / voice-over mixing script + script + cover
-en/                      English translations of all documents (the skill reads the Chinese ones)
+en/                      English translations of all documents: start with en/SKILL.md, then en/references/ (the skill itself reads the Chinese ones)
 ```
 
 ## A few defaults

@@ -212,12 +212,13 @@ var VALUES = RESULTS.map(function(r){return r[2];});
 var T = {s1:0, s2:3, s3:7, s4:10, s5:14, sheet:18.5, s6:19, s7:22, s8:33, s9:41, s10:48.5, s11:54.5, end:60};
 
 // S2 填表节奏：开头一格一格慢慢填，越填越快，最后变成一阵忙乱 —— 传达「繁琐」（每格耗时按 0.86 倍递减）
-function fieldStartTime(i){ var t=3.55, d=0.42; for(var k=0;k<i;k++){ t+=d; d*=0.86; } return t; }
+function fieldStartTime(i){ var t=T.s2+0.55, d=0.42; for(var k=0;k<i;k++){ t+=d; d*=0.86; } return t; }
 function fieldDur(i){ return fieldStartTime(i+1)-fieldStartTime(i); }
-var S3_HITS = [7.95, 8.35, 8.75, 9.15];                       // 错误传到「委托单 / 检测 / 原始记录 / 报告」的时刻
-var S4_ROWS = (function(){                                      // 手抄 8 行，越抄越快
-  var r=[], s=T.s4+0.9, d=[0.5,0.42,0.36,0.31,0.27,0.24,0.22,0.2];
-  d.forEach(function(x){ r.push({s:s,d:x}); s+=x; }); return r;
+var S3_HITS = [T.s3+0.95, T.s3+1.35, T.s3+1.75, T.s3+2.15];                       // 错误传到「委托单 / 检测 / 原始记录 / 报告」的时刻
+var S4_ROWS = (function(){                                      // 手抄 RESULTS 的每一行，越抄越快；行数多了整体压缩，仍在 2.52 秒内抄完
+  var r=[], s=T.s4+0.9, base=[0.5,0.42,0.36,0.31,0.27,0.24,0.22,0.2], d=RESULTS.map(function(x,i){ return base[i]||0.2; });
+  var sum=d.reduce(function(a,b){ return a+b; },0), k=RESULTS.length>base.length?2.52/sum:1;
+  d.forEach(function(x){ x*=k; r.push({s:s,d:x}); s+=x; }); return r;
 })();
 var S5_PAGES = (function(){                                     // 3 份报告，一份比一份快
   var r=[], e=T.s5+0.35, k=[1,0.7,0.5];
@@ -227,7 +228,7 @@ var NOTIF_T = T.s5+3.0;
 // S7：扫描 → 识别完成 → 聊天框缩小上移(SH 倍、上移 SHY) → 工单卡升起 → 14 个信息块依次飞入 → 生成
 var S7 = {SC0:0.5, SCD:1.8, done:2.45, shrink:2.6, card:2.95, client:3.35, chip0:3.5, chipGap:0.13, chipDur:0.55, SH:0.52, SHY:-20};
 S7.GEN = S7.chip0+(CH7.length-1)*S7.chipGap+S7.chipDur+0.15;
-var S8 = {SC0:0.45, SCD:1.1, rec:1.25, chip0:1.9, chipGap:0.1, chipDur:0.55, btn:3.4, press:4.2};
+var S8 = {SC0:0.45, SCD:1.1, rec:1.25, chip0:1.9, chipGap:Math.min(0.1,0.8/RESULTS.length), chipDur:0.55, btn:3.4, press:4.2};
 var S9 = {src:0.3, merge:0.9, page:1.2, rows:1.5, sig:2.45, seal:2.95, fan:3.35, qf:3.75, done:4.15};
 
 /* =====================================================================
@@ -236,7 +237,7 @@ var S9 = {src:0.3, merge:0.9, page:1.2, rows:1.5, sig:2.45, seal:2.95, fan:3.35,
 var lock   = LockScreen($('lock'), {date:'12月4日 星期五', time:'09:12', sender:'张经理', count:CHAT.length, text:CHAT[1]});
 var chatA  = ChatThread($('chatA'), {avatar:'张', name:'张经理 · 客户', msgs:CHAT, theme:'on-dark'});
 var form   = FormFill($('wrapA'), {title:'委托登记', fields:FIELDS, start:fieldStartTime, counter:'已填', bad:{index:BAD_FIELD, tag:'旧版本'}});
-var chain  = ErrorChain($('s12'), {nodes:['委托单','检测','原始记录','报告'], hits:S3_HITS, start:7.7, chainIn:7.5, voidText:'作废重做', voidAt:9.35});
+var chain  = ErrorChain($('s12'), {nodes:['委托单','检测','原始记录','报告'], hits:S3_HITS, start:T.s3+0.7, chainIn:T.s3+0.5, voidText:'作废重做', voidAt:T.s3+2.35});
 var pdf4Rows = tableRows('pdf4body', RESULTS), rec4Rows = tableRows('rec4body', RESULTS, true);
 var copy   = ManualCopy({scene:$('s4'), paperRows:pdf4Rows, recRows:rec4Rows, values:VALUES, schedule:S4_ROWS, counter:{el:$('cnt4'), label:'已录'}});
 var pile   = StampPile($('pages5'), {pile:[[-6,60,1240],[4,92,1262]], pages:S5_PAGES, page:{title:'检 验 报 告', no:'No. BG20261204', signers:['编制','审核','批准']}});
@@ -284,6 +285,7 @@ function measure(){
   fly7.slots.client.textContent='示例饮品有限公司 客户档案';
   fly7.measure();
   auto.measure();
+  [].forEach.call(document.querySelectorAll('.cell'),function(c){c.textContent='';});   // 量完就清掉，占位数字不能留在成片里
   sysg.measure();
   geo.t10=box($('t10'),$('cam10')); geo.m10=box($('m10'),$('cam10'));
 }
@@ -293,21 +295,21 @@ function measure(){
    ===================================================================== */
 function renderS12(a){
   var L=lock.render(a);
-  if(a<3.0){ kinetic($('t12'),[{t:'客户一句话'}],1.45,a,0.06,0.45); $('t12').style.opacity=1-seg(a,2.8,3.0); }
-  if(a>=3.0&&a<6.95){ kinetic($('t12'),[{t:'业务员照着聊天，'},{t:'一格格填',c:'hl'}],3.05,a,0.03,0.4); $('t12').style.opacity=1-seg(a,6.75,6.95); }
-  else if(a>=6.95){ kinetic($('t12'),[{t:'抄错一个，'},{t:'后面全错',c:'err'}],7.0,a,0.035,0.4); $('t12').style.opacity=1; }
-  fadeUp($('m2'),a,3.5); $('m2').style.opacity*=1-seg(a,6.75,6.95);
-  fadeUp($('m3'),a,7.45);
+  if(a<T.s2){ kinetic($('t12'),[{t:'客户一句话'}],1.45,a,0.06,0.45); $('t12').style.opacity=1-seg(a,T.s2-0.2,T.s2); }
+  if(a>=T.s2&&a<T.s3-0.05){ kinetic($('t12'),[{t:'业务员照着聊天，'},{t:'一格格填',c:'hl'}],T.s2+0.05,a,0.03,0.4); $('t12').style.opacity=1-seg(a,T.s3-0.25,T.s3-0.05); }
+  else if(a>=T.s3-0.05){ kinetic($('t12'),[{t:'抄错一个，'},{t:'后面全错',c:'err'}],T.s3,a,0.035,0.4); $('t12').style.opacity=1; }
+  fadeUp($('m2'),a,T.s2+0.5); $('m2').style.opacity*=1-seg(a,T.s3-0.25,T.s3-0.05);
+  fadeUp($('m3'),a,T.s3+0.45);
   // 聊天框：从通知展开而来 → S2 缩小上移给表单让位 → S3 退场
-  var m=eInOut(seg(a,3.0,3.6)), mo=eInOut(seg(a,6.85,7.25));
+  var m=eInOut(seg(a,T.s2,T.s2+0.6)), mo=eInOut(seg(a,T.s3-0.15,T.s3+0.25));
   $('chatA').style.transform='translateY('+(lerp(lerp(300,130,L.chatIn),-130,m)-140*mo)+'px) scale('+(lerp(lerp(.94,1,L.chatIn),.56,m))+')';
   $('chatA').style.opacity=L.chatIn*(1-mo);
   // 表单：S2 从底部滑入；S3 缩小上移，给错误链让位
-  var wTop=lerp(1920,830,eOut(seg(a,3.05,3.75))), fz=eInOut(seg(a,6.95,7.5));
+  var wTop=lerp(1920,830,eOut(seg(a,T.s2+0.05,T.s2+0.75))), fz=eInOut(seg(a,T.s3-0.05,T.s3+0.5));
   $('wrapA').style.top=wTop+'px';
   $('wrapA').style.transform='translateY('+lerp(0,-360,fz)+'px) scale('+lerp(1,.78,fz)+')';
   form.render(a,fz);
-  form.setBad(a,7.35,7.45);
+  form.setBad(a,T.s3+0.35,T.s3+0.45);
   chain.render(a);
 }
 
@@ -380,7 +382,7 @@ function render(t){
   var w=sheet.render(t);
   if(w.darkOn){
     camPush($('camD'),t,0,T.sheet,0.04);
-    $('heat').style.opacity=0.2+0.8*seg(t,3,17.5);                    // 越忙越红
+    $('heat').style.opacity=0.2+0.8*seg(t,T.s2,T.sheet-1);                    // 越忙越红
     if(vSwap($('s12'),t,null,T.s4)) renderS12(t);
     if(vSwap($('s4'),t,T.s4,T.s5)) renderS4(t);
     if(vSwap($('s5'),t,T.s5,null)) renderS5(t);
@@ -411,11 +413,11 @@ function render(t){
 function cues(){
   var c=[], i;
   c.push([0.05,'ding',0.45],[1.0,'pop',0.4],[1.05,'whoosh',0.3]);                              // 锁屏来消息；点开通知
-  c.push([3.0,'whoosh',0.45]);
+  c.push([T.s2,'whoosh',0.45]);
   for(i=0;i<FIELDS.length;i++) c.push([fieldStartTime(i)+fieldDur(i)*0.3,'key',0.45+0.3*i/FIELDS.length]);   // 鼠标每次点下
-  c.push([6.9,'whoosh',0.3],[7.35,'impact',0.4]);
+  c.push([T.s3-0.1,'whoosh',0.3],[T.s3+0.35,'impact',0.4]);
   S3_HITS.forEach(function(h){c.push([h,'wood',0.75]);});
-  c.push([9.35,'stamp',0.7]);
+  c.push([T.s3+2.35,'stamp',0.7]);
   c.push([T.s4-0.35,'whoosh',0.4]);
   S4_ROWS.forEach(function(r){c.push([r.s+r.d*0.35,'key',0.6],[r.s+r.d*0.55,'type',0.3],[r.s+r.d*0.7,'type',0.3]);});
   c.push([T.s5-0.35,'whoosh',0.4]);

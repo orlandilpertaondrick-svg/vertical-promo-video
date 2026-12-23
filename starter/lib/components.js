@@ -134,7 +134,7 @@ function ChatThread(el, o){
 /* =====================================================================
    FormFill：手工填表（灰色老系统 + 身后一摞待办 + 灰白鼠标越点越快）
    opts: {title, fields:[[标签, 值], ...], start:function(i)→第 i 格开始填的时间,
-          counter:'已填', bad:{index, tag:'旧版本'}, ghostAt:[3.25,3.4], ptrOut:[6.3,6.7]}
+          counter:'已填', bad:{index, tag:'旧版本'}, ghostAt:[秒,秒]（默认开填前 0.3 / 0.15 秒）, ptrOut:[秒,秒]（默认填完后 0.1 秒起淡出）}
    render(a, ghostFade)；setBad(a, 出错时刻, 标签弹出时刻)；fieldBox(i) 给错误链定起点
    ===================================================================== */
 function FormFill(wrap, o){
@@ -148,7 +148,7 @@ function FormFill(wrap, o){
     grid.appendChild(d);return d;
   });
   function dur(i){return o.start(i+1)-o.start(i);}
-  var val=null, ga=o.ghostAt||[3.25,3.4], po=o.ptrOut||[6.3,6.7];
+  var val=null, t0=o.start(0), t1=o.start(flds.length), ga=o.ghostAt||[t0-0.3,t0-0.15], po=o.ptrOut||[t1+0.11,t1+0.51];
   return {
     fields:flds, card:wrap.querySelector('.grey-card'),
     measure:function(){ val=flds.map(function(f){var v=f.querySelector('.val'),p=pos(v,wrap);return {x:p.x+v.offsetWidth*0.62,y:p.y+20};}); },
@@ -251,6 +251,8 @@ function tableRows(tbody, rows, withCells){
           ptrStart:{x,y}, ptrIn:[0.5,0.8], ptrOut:[3.6,3.9](镜头局部时间)}
    render(t 全片时间, u 镜头局部时间) */
 function ManualCopy(o){
+  if(o.values.length!==o.schedule.length||o.values.length!==o.recRows.length||o.values.length!==o.paperRows.length)
+    throw new Error('ManualCopy：values '+o.values.length+' 条、schedule '+o.schedule.length+' 条、表格 '+o.recRows.length+' 行，数量必须一样');
   var ptr=_el(PTR_SVG); o.scene.appendChild(ptr);
   var cells=null, ps=o.ptrStart||{x:700,y:1500}, pi=o.ptrIn||[0.5,0.8], pout=o.ptrOut||[3.6,3.9];
   return {

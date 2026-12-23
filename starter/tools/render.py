@@ -3,7 +3,7 @@
 在项目根目录运行：
   python3 -I tools/render.py                    完整导出，默认 out/成片.mp4 + out/成片_封面.png
   python3 -I tools/render.py 30 --out=out/成片_v2.mp4      （封面跟着叫 成片_v2_封面.png）
-  python3 -I tools/render.py --audio            只重新混音（画面没改时用，几十秒）
+  python3 -I tools/render.py --audio            只重新混音（画面没改时用，几十秒）；带过 --out 的版本要带同一个 --out
   python3 -I tools/render.py --sfx-only         不带配乐（不是交付物，只在明确需要时用）
   python3 -I tools/render.py --page=film.html   指定页面
 依赖：Chrome（找不到时用环境变量 WX_CHROME 指定可执行文件）、ffmpeg / ffprobe。只用 Python 标准库，兼容 Python 3.9（Mac 自带）。
@@ -27,7 +27,7 @@ OUT = os.path.abspath(os.path.join(ROOT, _opt('out', 'out/成片.mp4')))
 COVER = os.path.splitext(OUT)[0] + '_封面.png'
 COVER_TMP = COVER + f'.{os.getpid()}.part.png'
 WORK = os.path.join(ROOT, 'out', '.work')                                # 中间文件
-_page_key = hashlib.md5(str(PAGE_PATH).encode()).hexdigest()[:10]     # 按完整路径区分：versions/a.html 和 versions_a.html 不会撞
+_page_key = hashlib.md5(f'{PAGE_PATH}|{OUT}'.encode()).hexdigest()[:10]   # 按页面和成片文件名区分：v1、v2 各留各的画面，--audio 不会把 v2 的画面混进 v1
 SILENT = os.path.join(WORK, f'silent_{PAGE_PATH.stem}_{_page_key}.mp4')
 AUDIO_ONLY = '--audio' in sys.argv
 SFX_ONLY = '--sfx-only' in sys.argv
@@ -43,6 +43,8 @@ def find_chrome():
              shutil.which('chromium'), shutil.which('chromium-browser'),
              '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
              os.path.expanduser('~/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')]
+    cands += [os.path.join(os.environ[k], 'Google', 'Chrome', 'Application', 'chrome.exe')
+              for k in ('PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA') if os.environ.get(k)]      # Windows
     for c in cands:
         if c and os.path.exists(c):
             return c
@@ -165,6 +167,8 @@ class Browser:
                 try:
                     if self.cdp.val('document.readyState==="complete" && typeof window.seek==="function"'):
                         break
+                    if self.cdp.errors and self.cdp.val('document.readyState==="complete"'):
+                        raise SystemExit('页面报错，没有画面可导出：\n' + self.cdp.errors[0][:600])   # 脚本已经中断，再等也不会就绪
                 except RuntimeError:
                     pass
                 time.sleep(0.1)
@@ -175,6 +179,9 @@ class Browser:
             # 图片（天空贴图等）加载完不等于解码完：先全部解码，首帧才不会截到空白；data-seq 的帧序列图太多，留给绘制时同步解码
             self.cdp.val('Promise.all(Array.from(document.images).filter(i=>!i.dataset.seq)'
                          '.map(i=>i.decode().catch(()=>0))).then(()=>true)')
+            lost = self.cdp.val('Array.from(document.images).filter(i=>i.getAttribute("src")&&!i.naturalWidth).map(i=>i.getAttribute("src"))')
+            if lost:                                      # 图缺了页面不会报错，只会悄悄变成空白
+                raise SystemExit(f'有 {len(lost)} 张图片打不开（文件不存在或已损坏）：\n  ' + '\n  '.join(lost[:12]))
         except BaseException:
             self.close()
             raise
@@ -202,7 +209,8 @@ class Browser:
                 self.proc.kill()
                 self.proc.wait(timeout=10)
             try:                                              # 主进程退了，网络 / GPU 子进程可能还在；整组结束
-                os.killpg(self.proc.pid, signal.SIGKILL)
+                if hasattr(os, 'killpg'):
+                    os.killpg(self.proc.pid, signal.SIGKILL)  # Windows 没有进程组信号，上面的 Browser.close 已经让它自己退出
             except (ProcessLookupError, PermissionError):
                 pass
         for _ in range(10):                                   # 子进程最后一笔写入可能晚到，删到确实删干净为止
@@ -393,7 +401,7 @@ if __name__ == '__main__':
     os.makedirs(WORK, exist_ok=True)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     if AUDIO_ONLY and not os.path.exists(SILENT):
-        raise SystemExit('还没有画面中间文件，先完整导出一次')
+        raise SystemExit(f'还没有 {os.path.basename(OUT)} 的画面中间文件：先完整导出一次；导出时带过 --out 的，这里也要带同一个 --out')
     try:
         mix(*capture())
     finally:

@@ -31,7 +31,7 @@ Notes:
 ## 2 Narrative and shot-by-shot script
 
 1. Choose a structure from `storytelling.md` (industry acquisition defaults to structure B; managing many similar things uses structure C with the `town` example; public-feed brand films can use structure A)
-2. Copy `templates/script-template.md` and fill it in; for each solution shot, state which pain it answers
+2. Copy `en/templates/script-template.md` and fill it in; for each solution shot, state which pain it answers
 3. Give the user a **caption order table** (time + main caption) first, so the pacing can be judged at a glance
 4. Touch the picture only after the user approves
 

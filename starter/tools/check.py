@@ -5,7 +5,7 @@
   python3 -I tools/check.py --times=0,24.6,37.4   另外按指定时刻截全尺寸图（out/质检/t_*.png）
   python3 -I tools/check.py --compare=旧版.html    与另一个页面逐 0.5 秒比对像素（改结构后做回归）
 检查项：
-  1. 报错：从头到尾每 0.25 秒 seek 一次，再随机乱序 seek 一遍
+  1. 报错：从头到尾每 0.25 秒 seek 一次，再随机乱序 seek 一遍；第 2 项顺播时每一帧也查；打不开的图片也算报错
   2. 状态残留：新开一个干净页面，像导出时那样逐帧顺着播，在每个镜头「切进来 0.25 秒」和「中点」截参照帧；
      再在跑过乱序扫描的页面上，从片头、片尾、下一个检查点分别跳回这一刻截图，
      「亮度差超过 6 级的像素多于 500 个」且「看得见的元素状态不同」才算残留（专抓往回拖进度条时的闪回）。
@@ -197,7 +197,10 @@ def main():
                             out_seen.add(key)
                             problems.append(f'文字出画 t={round(i / fps, 2)}s：「{txt}」在 x {l}–{r}、y {t}–{b}，超出 1080×1920 画布（太长就断行或缩短）')
                 else:
-                    fresh.cdp.call('Runtime.evaluate', expression=f'seek({i / fps!r});1')
+                    r = fresh.cdp.call('Runtime.evaluate', expression=f'seek({i / fps!r});1')
+                    if 'exceptionDetails' in r:                        # 只错一两帧的，0.25 秒一次的扫描会漏掉
+                        raise SystemExit(f'发现问题：第 {i} 帧（{i / fps:.3f}s）报错：'
+                                         + r['exceptionDetails'].get('exception', {}).get('description', '')[:300])
         for k, i in enumerate(probe):
             t = i / fps
             nxt = next((p / fps for p in probe[k + 1:] if p / fps - t >= 1), dur - 0.3)

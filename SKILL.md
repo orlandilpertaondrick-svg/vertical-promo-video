@@ -51,7 +51,7 @@ description: 竖屏约 60 秒的产品宣传 / 行业获客短视频的全流程
 
 ```bash
 # 新建项目（之后在项目目录里干活）；--from 选样例：jiance（默认）或 town（微缩小镇，自带底图，建好就能渲染）
-python3 -I ~/.claude/skills/vertical-promo-video/scripts/new_project.py <项目文件夹> --from=town
+python3 -I ~/.claude/skills/vertical-promo-video/scripts/new_project.py "<项目文件夹>" --from town
 
 # 在项目目录里：
 python3 -I tools/check.py                    # 质检：报错扫描（顺序+乱序）、状态残留、音效表、配乐段落、镜头总览图 out/质检/总览.png
@@ -59,7 +59,7 @@ python3 -I tools/check.py --times=0,24.6     # 另外截指定时刻
 python3 -I tools/check.py --compare=旧.html   # 改结构后与旧版逐时刻比对像素
 python3 -I tools/render.py                   # 导出 out/成片.mp4 + out/成片_封面.png（60 秒约 3–10 分钟，放后台跑）
 python3 -I tools/render.py --out=out/成片_v2.mp4    # 封面随之叫 成片_v2_封面.png；验收合格才替换，不合格另存 *_未通过.mp4
-python3 -I tools/render.py --audio           # 画面没改、只改音效时重新混音
+python3 -I tools/render.py --audio           # 画面没改、只改音效时重新混音；导出时带过 --out 的，这里带同一个 --out
 ```
 
 预览：浏览器直接打开项目里的 `film.html`（技能目录里的样例缺 `lib/`，不能直接打开，先用 new_project.py 建项目），底部进度条可拖动；地址后加 `#12.5` 定位到第 12.5 秒。

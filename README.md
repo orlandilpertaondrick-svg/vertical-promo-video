@@ -45,9 +45,19 @@ tools/render.py ── 无头 Chrome（DevTools 协议）逐帧截图 ──► 
 
 ## 依赖
 
-- Python 3.9+（只用标准库；`check.py` 另需 [Pillow](https://pypi.org/project/pillow/)）
+- Python 3.9+（只用标准库；`check.py` 和小镇样例的 `plates.py` 另需 [Pillow](https://pypi.org/project/pillow/)）
 - Google Chrome（找不到时用环境变量 `WX_CHROME` 指定可执行文件）
-- ffmpeg / ffprobe
+- ffmpeg / ffprobe（要在 PATH 里）
+
+检查是否装好（没有报错就可以）：
+
+```bash
+python3 -I -c "import PIL; print('Pillow', PIL.__version__)" && ffmpeg -version | head -1
+```
+
+提示没有 PIL：先 `python3 -m pip install pillow`。装了还是提示没有，多半是装进了用户目录，而 `-I` 会忽略用户目录：运行 `check.py`、`plates.py` 时去掉 `-I` 即可。
+
+在 Linux 和 macOS 上使用；Windows 只做了兼容处理，没有实测过。
 
 ## 安装
 
@@ -64,8 +74,9 @@ git clone <本仓库地址> ~/.claude/skills/vertical-promo-video
 ## 手动使用
 
 ```bash
-# 新建项目：--from=jiance（默认，界面卡片）或 --from=town（微缩小镇）
-python3 -I ~/.claude/skills/vertical-promo-video/scripts/new_project.py ~/my-video --from=town
+# 新建项目：--from jiance（默认，界面卡片）或 --from town（微缩小镇）
+# 装在别处：先 cd 到这个仓库的文件夹，再运行 python3 -I scripts/new_project.py ~/my-video --from town
+python3 -I ~/.claude/skills/vertical-promo-video/scripts/new_project.py ~/my-video --from town
 
 cd ~/my-video
 python3 -I tools/check.py      # 质检 + 镜头总览图 out/质检/总览.png

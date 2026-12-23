@@ -305,6 +305,11 @@ def validate(sec, dur=None):
         last = b
     if sec.get("style", "trap") not in STYLES:
         problems.append(f"style 应为 {list(STYLES)} 之一：{sec.get('style')}")
+    if "hit" in sec:
+        if sec.get("style", "trap") != "dawn":
+            problems.append(f"hit 只对 style:'dawn' 有效，{sec.get('style', 'trap')} 风格请删掉这一项")
+        elif not is_number(sec["hit"]) or not 0 <= sec["hit"] < total:
+            problems.append(f"hit={sec['hit']} 应为片长 0–{total} 秒之内的数字")
     e = sec.get("end")
     if isinstance(e, (list, tuple)) and len(e) == 2 and is_number(e[1]) and abs(e[1] - total) > 0.01:
         problems.append(f"end 段结束 {e[1]} 应等于 total {total}（收尾各轨一直铺到片尾）")

@@ -87,7 +87,7 @@ sealSVG(章名, 备注) 示意印章（章名必须写「示例…」，备注�
 2. **HTML 里写死的文案**：各镜头 `.small` 小字、S4/S8 表头（「液相色谱检测报告」「结果（g/kg）」）、S7 工单卡结构（`wo-top` 三格、`smp` 分块的槽位）、S8 按钮文案（「写入 LIMS」）
 3. **组件参数里的文案**：`LockScreen` 的日期时间发件人、`FormFill.title`、`ErrorChain.nodes`、`StampPile.page`、`ReportCompose.bodyHTML/sources`、`GroupToSystem.system`、`TurnTitle` 两行大字、`ClosingCard` 主张语、定位小字和引导按钮
 4. **渲染函数里的字幕**：各 `renderSx` 里 `kinetic(...)` 的主字幕、`renderStatus` 的「已识别 2 个样品」
-5. **时间轴与节拍**：`T`、`S3_HITS`、`S4_ROWS`、`S5_PAGES`、`S7`/`S8`/`S9`；镜头时长变了，`music` 段落跟着改
+5. **时间轴与节拍**：`T`、`S3_HITS`、`S4_ROWS`（行数跟着 `RESULTS` 走，版面按 8 行排，最多 8 行；更多行会压到下面的卡片和示意标注）、`S5_PAGES`、`S7`/`S8`/`S9`；镜头时长变了，`music` 段落跟着改
 6. **删镜头时**：从 HTML、组装段、`measure()`、`render()`、`cues()`、`Film.mount` 的 `scenes` 里一起删，再跑 check.py
 7. **印章**：`sealSVG` 的章名改成新行业的「示例…专用章」
 8. 改完跑 `check.py`，逐张看总览图；不要只改数据常量就以为改完了

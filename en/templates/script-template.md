@@ -1,6 +1,6 @@
 # [Industry / topic] acquisition video · shot-by-shot script v1 (draft) (English translation of `templates/script-template.md`)
 
-> How to fill in: replace everything in [brackets]; don't touch the picture for items marked "to confirm" until they're agreed. Reference examples: examples/jiance/逐镜脚本.md (UI cards), examples/town/逐镜脚本.md (miniature town)
+> How to fill in: replace everything in [brackets]; don't touch the picture for items marked "to confirm" until they're agreed. Reference examples: en/examples/jiance/storyboard.md (UI cards), examples/town/逐镜脚本.md (miniature town)
 
 - **Purpose**: [who sends it to whom, where it's watched. E.g. sales sends it in WeChat to testing-lab customers; WeChat Channels ads]
 - **Audience**: [owner / technical lead / front-line staff? The 2–3 numbers they care about most]
@@ -14,9 +14,9 @@
 
 [This film tells only one thing. E.g. the same people, more reports, less rework]
 
-## Structure (B by default; C for managing many similar things, starting from examples/town; A for public-feed brand films; see references/storytelling.md)
+## Structure (B by default; C for managing many similar things, starting from examples/town; A for public-feed brand films; see en/references/storytelling.md)
 
-The table below is structure B's sections; for structure C, rewrite this section and the shot table after examples/town/逐镜脚本.md
+The table below is structure B's sections; for structure C, rewrite this section and the shot table after en/examples/town/storyboard.md
 
 | Section | Time | Shots | Tone / transition |
 |---|---|---|---|

@@ -5,8 +5,8 @@
       输出 dx / dy / scale：都是 0、1.000 才能直接叠化；偏了就重新生成那张，或加 --fix 新文件名 按测出的量拉回来。
 
   python3 -I tools/plates.py lock img/town_night.jpg 新生成的加了灯塔的图.png img/town_night_tower.jpg
-      「只加一样东西」的图（灯塔、新增一排店）用它收尾：自动找出改动的区域，区域外全部换回原图像素，
-      这样两张图叠化、擦出时别处一个像素都不动。
+      「只加一样东西」的图（灯塔、新增一排店）用它收尾：自动找出改动的区域，区域外全部换回原图，
+      这样两张图叠化、擦出时别处看不出变化（存 .png 才是逐像素一致，.jpg 有细微的压缩误差）。
 
   python3 -I tools/plates.py grid img/town_day.jpg 0,700,560,1260
       在底图的一块区域上画 25/50 像素的坐标格，放大 2 倍存到 out/grid.jpg，用来量 GEO 里的坐标。
@@ -15,7 +15,10 @@
 """
 import os
 import sys
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
+try:
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
+except ImportError:
+    raise SystemExit('缺少 Pillow：先 pip install pillow；用 --user 装的，运行时去掉 -I')
 
 W, H = 1080, 1920
 TOWN = (60, 700, 1020, 1800)   # 比对区域：镇子所在的下半部分（天空不参与）
@@ -57,7 +60,8 @@ def check(base, other, fix=None):
     b, o = load(base), load(other)
     c = search(b, o, 4, [0.97, 0.98, 0.99, 1.0, 1.01, 1.02, 1.03], range(-8, 9))
     f = search(b, o, 2, [c[1] - 0.005, c[1], c[1] + 0.005], range(-3, 4), start=(c[2], c[3]))
-    ok = abs(f[1] - 1) < 0.003 and abs(f[2]) <= 2 and abs(f[3]) <= 2
+    f = search(b, o, 1, [f[1]], range(-2, 3), start=(f[2], f[3]))      # 前两步最细只到 2 像素，最后按原尺寸逐像素定
+    ok = abs(f[1] - 1) < 0.003 and abs(f[2]) < 1 and abs(f[3]) < 1
     print('%s → %s  dx=%+.0f dy=%+.0f scale=%.3f  %s' % (os.path.basename(other), os.path.basename(base), f[2], f[3], f[1],
           '对齐（可以叠化）' if ok else '错位：重新生成，或加 --fix 新文件名 拉回来'))
     if fix:
@@ -72,7 +76,7 @@ def lock(base, edited, out, thr=18, grow=25, feather=10):
     if not box:
         print('两张图没有明显差别，没有可保留的改动'); return
     m = d.filter(ImageFilter.MaxFilter(2 * grow + 1)).filter(ImageFilter.GaussianBlur(feather))
-    Image.composite(e, b, m).save(out, quality=88, optimize=True)
+    Image.composite(e, b, m).save(out, quality=95, subsampling=0, optimize=True)      # 高质量存：别处只剩 JPEG 压缩的细微误差，看不出来
     print('改动区域 x %d–%d、y %d–%d，其余换回原图 → %s（看一眼区域对不对：太大说明 AI 改了别处）' % (box[0], box[2], box[1], box[3], out))
 
 

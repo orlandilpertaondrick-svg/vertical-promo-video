@@ -52,7 +52,7 @@ Details for each stage, the questions to ask at kickoff and the defaults: `refer
 
 ```bash
 # New project (then work inside the project folder); --from picks the example: jiance (default) or town (miniature town, plates included, renders right away)
-python3 -I ~/.claude/skills/vertical-promo-video/scripts/new_project.py <project-folder> --from=town
+python3 -I ~/.claude/skills/vertical-promo-video/scripts/new_project.py "<project-folder>" --from town --lang en
 
 # Inside the project folder:
 python3 -I tools/check.py                    # QA: error scan (in order + random order), leftover state, SFX table, music sections, overview out/质检/总览.png
@@ -60,7 +60,7 @@ python3 -I tools/check.py --times=0,24.6     # also capture specific moments
 python3 -I tools/check.py --compare=old.html # after structural changes, compare pixels with the old version moment by moment
 python3 -I tools/render.py                   # export out/成片.mp4 + out/成片_封面.png (3–10 minutes for 60 s; run in the background)
 python3 -I tools/render.py --out=out/成片_v2.mp4    # the cover becomes 成片_v2_封面.png; replace only after it passes, otherwise it's saved as *_未通过.mp4
-python3 -I tools/render.py --audio           # remix only, when only the SFX changed
+python3 -I tools/render.py --audio           # remix only, when only the SFX changed; if you exported with --out, pass the same --out
 ```
 
 Preview: open the project's `film.html` in a browser (the examples inside the skill folder lack `lib/` and can't be opened directly; create a project with new_project.py first). Drag the bar at the bottom to scrub; add `#12.5` to the URL to jump to 12.5 s.

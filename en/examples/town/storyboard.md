@@ -1,6 +1,6 @@
 # Chain-store inspection · shot-by-shot script (example, matches examples/town/film.html, 57.7 s) (English translation of `examples/town/逐镜脚本.md`)
 
-> The miniature-town style example. Stores, people and figures are all fictional; the capabilities in the film are a **concept demo**. When making your own film from it, every capability needs evidence (see step 3 of references/process.md). On-screen text and voice-over are Chinese; quoted lines below are translations.
+> The miniature-town style example. Stores, people and figures are all fictional; the capabilities in the film are a **concept demo**. When making your own film from it, every capability needs evidence (see step 3 of en/references/process.md). On-screen text and voice-over are Chinese; quoted lines below are translations.
 
 - **Purpose / audience**: in-feed acquisition ads + playing during visits; regional managers and operations leads of store chains
 - **One sentence**: the same people, managing more stores
@@ -9,8 +9,8 @@
 
 | # | Time | Main caption | Voice-over (optional) | Picture | Light |
 |---|---|---|---|---|---|
-| S1 | 0–3 | 23:47 / Daily reports from 30 stores, **22** still unchecked | Almost midnight on Sunday, and thirty stores still not checked. | Frame 0 is the cover. At 0.79 s one building's lights go off, 22 → 21, a key-press sound on that frame | Midnight |
-| S2 | 3–7.5 | 30 stores, **checked one by one, copied one by one** | Open them one by one, copy line by line, until past two. | The clock fast-forwards to 02:40, copied sheets fly to the desk one by one, the count climbs; finally "one missed: Chengnan store" is pointed out | Lights out |
+| S1 | 0–3 | 23:47 / Daily reports from 30 stores, **22** still unchecked | It's almost midnight on Sunday, and I still haven't finished checking all thirty stores. | Frame 0 is the cover. At 0.79 s one building's lights go off, 22 → 21, a key-press sound on that frame | Midnight |
+| S2 | 3–7.5 | 30 stores, **checked one by one, copied one by one** | Open them one by one, copy line by line, until past two. | The clock fast-forwards to 02:40, each store goes dark as it is checked, copied sheets fly to the desk one by one, the count climbs; finally "one missed: Chengnan store" is pointed out | Lights out |
 | S3 | 7.5–11 | Miss one store, **and you're on the back foot** | The fear is missing one, and head office asking first thing in the morning. | Push in on the Chengnan store: smoke → bad review unanswered → rating ↓ → foot traffic ↓ → head office asks | Next day, overcast |
 | S5 | 11–15 | Daily reports one by one, **messages one after another** | Answering messages one by one, there just aren't enough people. | Paper planes fly out one by one, nagging messages pop up over five stores | Overcast |
 | S6 | 15–18.5 | Checking data, writing reports: **let the system do it** | Actually, there's another way. | A lighthouse rises behind the town, its lantern room lights up, time fast-forwards to 08:30 | That night → dawn |

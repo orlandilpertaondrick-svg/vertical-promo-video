@@ -87,7 +87,7 @@ General pieces in the engine: `kinetic` (captions rising character by character)
 2. **Copy hard-coded in the HTML**: each shot's `.small` text, S4/S8 table headers ("液相色谱检测报告" = liquid chromatography report, "结果（g/kg）" = result), the S7 work-order card structure (the three `wo-top` cells, the `smp` block slots), the S8 button text ("写入 LIMS" = write to LIMS)
 3. **Copy in component options**: `LockScreen` date, time and sender, `FormFill.title`, `ErrorChain.nodes`, `StampPile.page`, `ReportCompose.bodyHTML/sources`, `GroupToSystem.system`, the two `TurnTitle` lines, the `ClosingCard` claim, positioning line and button
 4. **Captions in render functions**: the main captions in `kinetic(...)` inside each `renderSx`, and "已识别 2 个样品" (2 samples recognized) in `renderStatus`
-5. **Timeline and beats**: `T`, `S3_HITS`, `S4_ROWS`, `S5_PAGES`, `S7`/`S8`/`S9`; if shot durations change, update the `music` sections too
+5. **Timeline and beats**: `T`, `S3_HITS`, `S4_ROWS` (follows the number of `RESULTS` rows; the layout is sized for at most 8, more rows run into the card and label below), `S5_PAGES`, `S7`/`S8`/`S9`; if shot durations change, update the `music` sections too
 6. **When deleting a shot**: delete it from the HTML, the assembly section, `measure()`, `render()`, `cues()` and `Film.mount`'s `scenes` together, then run check.py
 7. **Stamps**: change the name in `sealSVG` to the new industry's "Example … seal"
 8. After editing, run `check.py` and look at every overview frame; changing only the data constants doesn't mean you're done
